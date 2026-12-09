@@ -221,22 +221,35 @@ String _escape(String text) => text.replaceAllMapped(
     RegExp(r'[\\`*_\[\]<>#]'), (match) => '\\${match[0]}');
 
 /// Prepends a generated range once, preserving existing changelog content.
-void writeChangelog(File file, String content) {
+void writeChangelog(File file, String content, {bool overwrite = false}) {
   if (FileSystemEntity.typeSync(file.path, followLinks: false) ==
       FileSystemEntityType.link) {
     throw StateError('Changelog output must not be a symlink.');
   }
   final existing = file.existsSync() ? file.readAsStringSync() : '';
   final heading = content.split('\n').first;
-  if (existing.split('\n').contains(heading)) {
-    throw StateError('This commit range already exists in ${file.path}.');
+  final entry = RegExp('^${RegExp.escape(heading)}\\r?\$', multiLine: true)
+      .firstMatch(existing);
+  String updated;
+  if (entry != null) {
+    if (!overwrite) {
+      throw StateError(
+          'This commit range already exists in ${file.path}. Use --overwrite to replace that entry.');
+    }
+    final next = RegExp(r'^##[ \t]+', multiLine: true)
+        .firstMatch(existing.substring(entry.end));
+    final end = next == null ? existing.length : entry.end + next.start;
+    updated = existing.substring(0, entry.start) +
+        content +
+        (end < existing.length ? '\n${existing.substring(end)}' : '');
+  } else {
+    updated = '$content${existing.isEmpty ? '' : '\n$existing'}';
   }
   file.parent.createSync(recursive: true);
   final temporary = file.parent.createTempSync('.dep-sync-changelog-');
   try {
     final staged = File(p.join(temporary.path, 'CHANGELOG.md'));
-    staged.writeAsStringSync('$content${existing.isEmpty ? '' : '\n$existing'}',
-        flush: true);
+    staged.writeAsStringSync(updated, flush: true);
     staged.renameSync(file.path);
   } finally {
     temporary.deleteSync(recursive: true);

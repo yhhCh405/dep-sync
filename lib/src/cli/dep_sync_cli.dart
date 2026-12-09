@@ -196,6 +196,10 @@ class _GenerateCommand extends Command<int> {
 class _ChangelogsCommand extends Command<int> {
   _ChangelogsCommand() {
     argParser
+      ..addFlag('overwrite',
+          negatable: false,
+          help:
+              'Replace an existing entry for this commit range, preserving other entries.')
       ..addOption('output',
           abbr: 'o',
           defaultsTo: 'CHANGELOG.md',
@@ -223,7 +227,7 @@ class _ChangelogsCommand extends Command<int> {
     final file = File(p.isAbsolute(output)
         ? output
         : p.join(cwd ?? Directory.current.path, output));
-    writeChangelog(file, content);
+    writeChangelog(file, content, overwrite: args.flag('overwrite'));
     stdout.writeln('Generated changelogs: ${file.path}');
     return 0;
   }

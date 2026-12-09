@@ -102,6 +102,20 @@ changelogs:
           [cliPath, command, 'changelogs', start, end, '-o', '$command.md'],
           workingDirectory: f.consumer.path);
       expect(result.exitCode, 0, reason: result.stderr.toString());
+      final replacement = await Process.run(
+          Platform.resolvedExecutable,
+          [
+            cliPath,
+            command,
+            'changelogs',
+            start,
+            end,
+            '-o',
+            '$command.md',
+            '--overwrite'
+          ],
+          workingDirectory: f.consumer.path);
+      expect(replacement.exitCode, 0, reason: replacement.stderr.toString());
       expect(File(p.join(f.consumer.path, '$command.md')).readAsStringSync(),
           contains('### Send Money'));
     }
@@ -169,6 +183,22 @@ changelogs:
     expect(output.readAsStringSync(), endsWith('# Previous notes\n'));
     expect(() => writeChangelog(output, '## abc1234 → def5678\n'),
         throwsStateError);
+  });
+
+  test('overwrite replaces only the matching range in its original position',
+      () {
+    final file = File(p.join(f.consumer.path, 'CHANGELOG.md'));
+    const newer = '# Changelog\n\n## new → newest\n\nKeep newer.\n\n';
+    const older = '## old → older\n\nKeep older.\n';
+    file.writeAsStringSync(
+        '$newer## abc1234 → def5678\n\nOld notes.\n\n$older');
+    writeChangelog(file, '## abc1234 → def5678\n\nUpdated notes.\n',
+        overwrite: true);
+    expect(file.readAsStringSync(),
+        '$newer## abc1234 → def5678\n\nUpdated notes.\n\n$older');
+    writeChangelog(file, '## old → older\nLast notes.\n', overwrite: true);
+    expect(file.readAsStringSync(), endsWith('## old → older\nLast notes.\n'));
+    expect(file.readAsStringSync(), isNot(contains('Old notes.')));
   });
 
   test('manifest rejects overlapping groups and unknown changelog options', () {

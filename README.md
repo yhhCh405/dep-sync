@@ -414,7 +414,8 @@ The default output is `CHANGELOG.md` in the current standalone directory.
 `-o` / `--output` selects another file; relative paths are resolved from the
 standalone directory (`--cwd` is also supported). New notes are prepended while
 existing text is preserved. An already-generated range is rejected to avoid
-accidental duplicate entries.
+accidental duplicate entries. Pass `--overwrite` to replace that range in place,
+while preserving all other entries.
 
 The command reads the **committed** standalone pubspec at both endpoints. For
 its direct Git dependencies, it compares the pinned package commits, independently
