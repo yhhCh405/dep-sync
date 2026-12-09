@@ -481,3 +481,6 @@ Patterns use case-sensitive Git glob syntax: `*` matches within one path compone
 `**` spans directories, and `?` matches one character. There are no default file
 exclusions. A commit is omitted from a package only when all its changes in that
 package match ignored paths; real changes in other packages remain included.
+
+Whitespace before the commit-prefix colon is accepted: `fix :` and
+`fix(scope) :` are categorized and filtered the same as `fix:`.

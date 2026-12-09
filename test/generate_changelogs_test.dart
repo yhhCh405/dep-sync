@@ -28,15 +28,15 @@ void main() {
     final start = await f.head(f.consumer);
     File(p.join(repo.path, 'utils', 'note.dart')).writeAsStringSync('// note');
     File(p.join(repo.path, 'mobile', 'note.dart')).writeAsStringSync('// note');
-    await f.commit(repo, 'feat(notes): Add note UI');
+    await f.commit(repo, 'feat(notes) \t: Add note UI');
     File(p.join(repo.path, 'unrelated.txt')).writeAsStringSync('unrelated');
     await f.commit(repo, 'fix: Unrelated repository change');
     File(p.join(repo.path, 'utils', 'note.dart')).writeAsStringSync('// fixed');
-    await f.commit(repo, 'fix: Correct note text');
+    await f.commit(repo, 'fix \t : Correct note text');
     if (noisy) {
       for (final subject in [
         'test: Package tests',
-        'test(unit): Scoped tests',
+        'test(unit)  : Scoped tests',
         'chore-ci!: Package CI',
         'chore: Package cleanup',
         'testimony: Keep exact nonmatch',
@@ -53,7 +53,7 @@ void main() {
     await f.commit(f.consumer, 'refactor: Refactored workspace');
     if (noisy) {
       for (final subject in [
-        'TEST(ui)!: App tests',
+        'TEST(ui)! \t : App tests',
         'chore-release: App release',
         'Update app docs'
       ]) {
@@ -88,7 +88,7 @@ changelogs:
     expect(RegExp(r'^---$', multiLine: true).allMatches(result), hasLength(1));
     expect(result, contains('#### Features'));
     expect(result, contains('#### Refactor'));
-    expect(result, contains('#### Bug Fixed'));
+    expect(result, contains('#### Bug Fixed\n\n- Correct note text'));
     expect('Add note UI'.allMatches(result), hasLength(1));
     expect(result, isNot(contains('Unrelated repository change')));
     expect(result, matches(RegExp(r'Add note UI \([0-9a-f]{7}\)')));

@@ -182,13 +182,14 @@ class GenerateChangelogs {
         .where((line) => line.contains('\x00'))
         .where((line) {
       final subject = line.substring(line.indexOf('\x00') + 1);
-      final type = RegExp(r'^([a-zA-Z][a-zA-Z0-9_-]*)(?:\([^)]*\))?!?:')
+      final type = RegExp(r'^([a-zA-Z][a-zA-Z0-9_-]*)(?:\([^)]*\))?!?[ \t]*:')
           .firstMatch(subject)?[1];
       return type == null || !patterns.any((pattern) => pattern.hasMatch(type));
     }).map((line) {
       final split = line.indexOf('\x00');
       final subject = line.substring(split + 1);
-      final prefix = RegExp(r'^(feat|fix|refactor)(?:\([^)]*\))?!?:\s*(.*)$',
+      final prefix = RegExp(
+              r'^(feat|fix|refactor)(?:\([^)]*\))?!?[ \t]*:\s*(.*)$',
               caseSensitive: false)
           .firstMatch(subject);
       final category = switch (prefix?[1]?.toLowerCase()) {
