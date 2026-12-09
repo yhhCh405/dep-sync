@@ -12,6 +12,7 @@ executables:
   dep-sync: dep_sync
   dep-pull: dep_pull
   dep-push: dep_push
+  dep-gen: dep_gen
 
 platforms:
   linux:

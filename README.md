@@ -406,9 +406,11 @@ CI tests real local Git repository scenarios on macOS, Linux, and Windows with D
 From a standalone repository, compare two committed app versions:
 
 ```sh
-dep-sync generate changelogs <commit-from> <commit-to>
-dep-sync g changelogs <commit-from> <commit-to> -o releases/notes.md
+dep-gen changelogs <commit-from> <commit-to>
+dep-gen changelogs <commit-from> <commit-to> -o releases/notes.md
 ```
+
+`dep-gen` is the shortcut for `dep-sync generate`; `dep-sync g` remains available.
 
 The default output is `CHANGELOG.md` in the current standalone directory.
 `-o` / `--output` selects another file; relative paths are resolved from the

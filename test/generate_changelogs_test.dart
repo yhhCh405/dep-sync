@@ -95,18 +95,33 @@ changelogs:
     expect(f.pubspecFile.readAsStringSync(), isNot(contains('send_money')));
   });
 
-  test('both CLI spellings support custom output paths', () async {
+  test('generation commands and dep-gen support custom output paths', () async {
     final (start, end) = await history();
-    for (final command in ['generate', 'g']) {
-      final result = await Process.run(Platform.resolvedExecutable,
-          [cliPath, command, 'changelogs', start, end, '-o', '$command.md'],
+    for (final command in ['generate', 'g', 'dep-gen']) {
+      final result = await Process.run(
+          Platform.resolvedExecutable,
+          [
+            if (command == 'dep-gen')
+              p.join(p.dirname(cliPath), 'dep_gen.dart')
+            else
+              cliPath,
+            if (command != 'dep-gen') command,
+            'changelogs',
+            start,
+            end,
+            '-o',
+            '$command.md'
+          ],
           workingDirectory: f.consumer.path);
       expect(result.exitCode, 0, reason: result.stderr.toString());
       final replacement = await Process.run(
           Platform.resolvedExecutable,
           [
-            cliPath,
-            command,
+            if (command == 'dep-gen')
+              p.join(p.dirname(cliPath), 'dep_gen.dart')
+            else
+              cliPath,
+            if (command != 'dep-gen') command,
             'changelogs',
             start,
             end,

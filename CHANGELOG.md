@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `dep-gen changelogs` as the short generation executable.
+
 - Exclude metadata-only package changes through package-relative `changelogs.ignore.files` globs.
 
 - Filter generated standalone and package logs using `changelogs.ignore.commits` commit-type
