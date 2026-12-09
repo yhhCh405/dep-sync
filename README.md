@@ -48,11 +48,11 @@ workspace/
 ├── .dep-sync/manifest.yaml
 ├── standalone/
 │   ├── customer_app/pubspec.yaml
-│   └── merchant_app/pubspec.yaml
+│   └── store_app/pubspec.yaml
 └── packages/
-    ├── flutter-core/            # One Git repository
-    │   ├── core_interface/pubspec.yaml
-    │   └── core_utils/pubspec.yaml
+    ├── app-foundation/            # One Git repository
+    │   ├── foundation_api/pubspec.yaml
+    │   └── foundation_utils/pubspec.yaml
     └── payment-feature/         # Another Git repository
         ├── payment_ui/pubspec.yaml
         └── payment_utils/pubspec.yaml
@@ -436,7 +436,7 @@ Add optional names and package groups to `.dep-sync/manifest.yaml`:
 ```yaml
 changelogs:
   tags:
-    trim-prefix: ["wp/*/"]
+    trim-prefix: ["store/*/"]
   prefixes:
     add: Features
     update: Updates
@@ -449,16 +449,16 @@ changelogs:
       - .flutter-plugins-dependencies
       - ".fvm/**"
   repo-names:
-    wavepay: WP Standalone AAR # exact standalone pubspec name
-    sm: Send Money           # group key
-    tutorial_feature: Tutorial
+    store_app: Demo Store App # exact standalone pubspec name
+    checkout_group: Checkout           # group key
+    help_feature: Tutorial
   groups:
-    - key: sm
-      name: Send Money
+    - key: checkout_group
+      name: Checkout
       includes:
-        - send_money_utils
-        - send_money_mobile_presentation
-        - send_money_web_presentation
+        - checkout_utils
+        - checkout_mobile_presentation
+        - checkout_web_presentation
 ```
 
 Names default to pubspec package names. A group combines its listed packages into
@@ -504,11 +504,11 @@ still match the original commit type, independently of its display title.
 Exact tag arguments appear in the release heading. For example:
 
 ```sh
-dep-gen changelogs wp/android/2.1.3-rc.2 wp/android/2.2.0-rc.13 -o prechangelogs.md --overwrite
+dep-gen changelogs store/android/1.0.0-rc.1 store/android/1.1.0-rc.2 -o prechangelogs.md --overwrite
 ```
 
-With `changelogs.tags.trim-prefix: ["wp/*/"]`, the heading is
-`## 2.1.3-rc.2 → 2.2.0-rc.13`. Pass full Git tag names; trimming only changes
+With `changelogs.tags.trim-prefix: ["store/*/"]`, the heading is
+`## 1.0.0-rc.1 → 1.1.0-rc.2`. Pass full Git tag names; trimming only changes
 presentation and does not make short version aliases resolvable. Plain version
 tags also work when those are their actual names. Hashes and non-tag revisions
 continue to display short hashes. Both lightweight and annotated tags work.

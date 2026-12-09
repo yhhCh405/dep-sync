@@ -14,15 +14,15 @@ void main() {
   tearDown(() => f.dispose());
 
   Future<(String, String)> history({bool noisy = false}) async {
-    final repo = await f.remote('send-money',
-        packageName: 'send_money_utils', packagePath: 'utils');
+    final repo = await f.remote('checkout',
+        packageName: 'checkout_utils', packagePath: 'utils');
     File(p.join(repo.path, 'mobile', 'pubspec.yaml'))
       ..parent.createSync(recursive: true)
-      ..writeAsStringSync('name: send_money_mobile\n');
+      ..writeAsStringSync('name: checkout_mobile\n');
     await f.commit(repo, 'initial mobile');
     final first = await f.head(repo);
     f.pubspec(
-        'dependencies:\n${f.dependency('send_money_utils', repo, ref: first, path: 'utils')}${f.dependency('send_money_mobile', repo, ref: first, path: 'mobile')}');
+        'dependencies:\n${f.dependency('checkout_utils', repo, ref: first, path: 'utils')}${f.dependency('checkout_mobile', repo, ref: first, path: 'mobile')}');
     await git(f.consumer, ['init', '-b', 'main']);
     await f.commit(f.consumer, 'initial app');
     final start = await f.head(f.consumer);
@@ -50,7 +50,7 @@ void main() {
     }
     final last = await f.head(repo);
     f.pubspec(
-        'dependencies:\n${f.dependency('send_money_utils', repo, ref: last, path: 'utils')}${f.dependency('send_money_mobile', repo, ref: last, path: 'mobile')}');
+        'dependencies:\n${f.dependency('checkout_utils', repo, ref: last, path: 'utils')}${f.dependency('checkout_mobile', repo, ref: last, path: 'mobile')}');
     await f.commit(f.consumer, 'refactor: Refactored workspace');
     if (noisy) {
       for (final subject in [
@@ -67,12 +67,12 @@ void main() {
     f.manifest('''workspace: {}
 changelogs:
   repo-names:
-    app: WP Standalone AAR
-    sm: Send Money
+    app: Demo Store App
+    checkout_group: Checkout
   groups:
-    - key: sm
-      name: Default Money Title
-      includes: [send_money_utils, send_money_mobile]
+    - key: checkout_group
+      name: Default Checkout Title
+      includes: [checkout_utils, checkout_mobile]
 ''');
     return (start, end);
   }
@@ -84,8 +84,8 @@ changelogs:
     f.pubspec('');
     final result =
         await GenerateChangelogs().generate(start, end, cwd: f.consumer.path);
-    expect(result, contains('### WP Standalone AAR'));
-    expect(result, contains('\n\n---\n\n### Send Money'));
+    expect(result, contains('### Demo Store App'));
+    expect(result, contains('\n\n---\n\n### Checkout'));
     expect(RegExp(r'^---$', multiLine: true).allMatches(result), hasLength(1));
     expect(result, contains('#### Features'));
     expect(result, contains('#### Refactor'));
@@ -93,7 +93,7 @@ changelogs:
     expect('Add note UI'.allMatches(result), hasLength(1));
     expect(result, isNot(contains('Unrelated repository change')));
     expect(result, matches(RegExp(r'Add note UI \([0-9a-f]{7}\)')));
-    expect(f.pubspecFile.readAsStringSync(), isNot(contains('send_money')));
+    expect(f.pubspecFile.readAsStringSync(), isNot(contains('checkout')));
   });
 
   test('generation commands and dep-gen support custom output paths', () async {
@@ -133,14 +133,14 @@ changelogs:
           workingDirectory: f.consumer.path);
       expect(replacement.exitCode, 0, reason: replacement.stderr.toString());
       expect(File(p.join(f.consumer.path, '$command.md')).readAsStringSync(),
-          contains('### Send Money'));
+          contains('### Checkout'));
     }
     expect(File(p.join(f.consumer.path, 'CHANGELOG.md')).existsSync(), false);
   });
 
   test('missing dependency objects fail without writing output', () async {
     final (start, end) = await history();
-    f.clonePath('send-money').deleteSync(recursive: true);
+    f.clonePath('checkout').deleteSync(recursive: true);
     await expectLater(
         GenerateChangelogs().generate(start, end, cwd: f.consumer.path),
         throwsStateError);
@@ -186,7 +186,7 @@ changelogs:
   test('ignored paths exclude metadata-only packages but retain real changes',
       () async {
     final (_, previous) = await history();
-    final remote = Directory(p.join(f.root.path, 'remotes', 'send-money.git'));
+    final remote = Directory(p.join(f.root.path, 'remotes', 'checkout.git'));
     File(p.join(remote.path, 'mobile', '.flutter-plugins-dependencies'))
         .writeAsStringSync('generated');
     File(p.join(remote.path, 'mobile', '.fvm', 'config.json'))
@@ -201,9 +201,9 @@ changelogs:
         .writeAsStringSync('// real feature');
     await f.commit(remote, 'feat: Mixed feature and generated metadata');
     final hash = await f.head(remote);
-    await git(f.clonePath('send-money'), ['fetch', 'origin']);
+    await git(f.clonePath('checkout'), ['fetch', 'origin']);
     f.pubspec(
-        'dependencies:\n${f.dependency('send_money_utils', remote, ref: hash, path: 'utils')}${f.dependency('send_money_mobile', remote, ref: hash, path: 'mobile')}');
+        'dependencies:\n${f.dependency('checkout_utils', remote, ref: hash, path: 'utils')}${f.dependency('checkout_mobile', remote, ref: hash, path: 'mobile')}');
     File(p.join(f.consumer.path, '.flutter-plugins-dependencies'))
         .writeAsStringSync('generated');
     await f.commit(f.consumer, 'chore: Pin mixed feature');
@@ -211,13 +211,13 @@ changelogs:
     f.manifest('workspace: {}\n');
     final unfiltered = await GenerateChangelogs()
         .generate(previous, end, cwd: f.consumer.path);
-    expect(unfiltered, contains('### send\\_money\\_mobile'));
+    expect(unfiltered, contains('### checkout\\_mobile'));
     f.manifest(
         'workspace: {}\nchangelogs:\n  ignore:\n    files: [.flutter-plugins-dependencies, ".fvm/**", "**/*.g.dart"]\n');
     final filtered = await GenerateChangelogs()
         .generate(previous, end, cwd: f.consumer.path);
-    expect(filtered, isNot(contains('### send\\_money\\_mobile')));
-    expect(filtered, contains('### send\\_money\\_utils'));
+    expect(filtered, isNot(contains('### checkout\\_mobile')));
+    expect(filtered, contains('### checkout\\_utils'));
     expect(filtered, contains('Mixed feature and generated metadata'));
     File(p.join(f.consumer.path, '.flutter-plugins-dependencies'))
         .writeAsStringSync('updated');
@@ -245,14 +245,14 @@ changelogs:
     expect(result, isNot(contains('#### Features')));
     expect(result, isNot(contains('#### Bug Fixed')));
     expect(result, contains('#### Refactor'));
-    final money = result.split('### Send Money').last;
-    expect('#### Enhancements'.allMatches(money), hasLength(1));
+    final checkout = result.split('### Checkout').last;
+    expect('#### Enhancements'.allMatches(checkout), hasLength(1));
   });
 
   test('tag headings support namespaces, trimming and annotated tags',
       () async {
     final (start, end) = await history();
-    await git(f.consumer, ['tag', 'wp/android/2.1.3-rc.2', start]);
+    await git(f.consumer, ['tag', 'store/android/1.0.0-rc.1', start]);
     await git(f.consumer, [
       '-c',
       'user.name=Test',
@@ -260,25 +260,25 @@ changelogs:
       'user.email=test@example.com',
       'tag',
       '-a',
-      'wp/android/2.2.0-rc.13',
+      'store/android/1.1.0-rc.2',
       end,
       '-m',
       'Release'
     ]);
     final generator = GenerateChangelogs();
     final full = await generator.generate(
-        'wp/android/2.1.3-rc.2', 'wp/android/2.2.0-rc.13',
+        'store/android/1.0.0-rc.1', 'store/android/1.1.0-rc.2',
         cwd: f.consumer.path);
     expect(full,
-        startsWith('## wp/android/2.1.3-rc.2 → wp/android/2.2.0-rc.13\n'));
+        startsWith('## store/android/1.0.0-rc.1 → store/android/1.1.0-rc.2\n'));
     final manifest =
         File(p.join(f.workspace.path, '.dep-sync', 'manifest.yaml'));
     manifest.writeAsStringSync(manifest.readAsStringSync().replaceFirst(
-        'changelogs:', 'changelogs:\n  tags:\n    trim-prefix: ["wp/*/"]'));
+        'changelogs:', 'changelogs:\n  tags:\n    trim-prefix: ["store/*/"]'));
     final trimmed = await generator.generate(
-        'refs/tags/wp/android/2.1.3-rc.2', 'wp/android/2.2.0-rc.13',
+        'refs/tags/store/android/1.0.0-rc.1', 'store/android/1.1.0-rc.2',
         cwd: f.consumer.path);
-    expect(trimmed, startsWith('## 2.1.3-rc.2 → 2.2.0-rc.13\n'));
+    expect(trimmed, startsWith('## 1.0.0-rc.1 → 1.1.0-rc.2\n'));
     final hashed = await generator.generate(start, end, cwd: f.consumer.path);
     expect(hashed,
         startsWith('## ${start.substring(0, 7)} → ${end.substring(0, 7)}\n'));
@@ -292,11 +292,11 @@ changelogs:
         hashed.replaceAll(RegExp(r'\n<!-- dep-sync-range: .* -->\n'), ''));
     writeChangelog(output, trimmed, overwrite: true);
     expect(output.readAsStringSync(), trimmed);
-    await git(f.consumer, ['tag', '2.1.3-rc.2', start]);
-    await git(f.consumer, ['tag', '2.2.0-rc.13', end]);
-    final plain = await generator.generate('2.1.3-rc.2', '2.2.0-rc.13',
+    await git(f.consumer, ['tag', '1.0.0-rc.1', start]);
+    await git(f.consumer, ['tag', '1.1.0-rc.2', end]);
+    final plain = await generator.generate('1.0.0-rc.1', '1.1.0-rc.2',
         cwd: f.consumer.path);
-    expect(plain, startsWith('## 2.1.3-rc.2 → 2.2.0-rc.13\n'));
+    expect(plain, startsWith('## 1.0.0-rc.1 → 1.1.0-rc.2\n'));
   });
 
   test('rejects reversed standalone range', () async {
@@ -339,7 +339,7 @@ changelogs:
     for (final tags in [
       '[]',
       '{unknown: []}',
-      '{trim-prefix: ["wp/**/"]}',
+      '{trim-prefix: ["store/**/"]}',
       '{trim-prefix: [wp]}'
     ]) {
       expect(() => parser.parse('changelogs: {tags: $tags}'),

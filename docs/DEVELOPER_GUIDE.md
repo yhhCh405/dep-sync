@@ -7,19 +7,19 @@ repository synchronization, native Pub workspaces, and release changelog generat
 ## Workspace layout
 
 ```text
-flutter-workspace/
+demo-workspace/
 ├── .dep-sync/
 │   └── manifest.yaml
 ├── packages/
-│   ├── flutter-core/                       # Git repository
-│   │   ├── core_interface/pubspec.yaml
-│   │   └── core_utils/pubspec.yaml
-│   ├── send-money/                         # Git repository
-│   │   ├── send_money_utils/pubspec.yaml
-│   │   └── send_money_mobile_presentation/pubspec.yaml
+│   ├── app-foundation/                       # Git repository
+│   │   ├── foundation_api/pubspec.yaml
+│   │   └── foundation_utils/pubspec.yaml
+│   ├── checkout/                         # Git repository
+│   │   ├── checkout_utils/pubspec.yaml
+│   │   └── checkout_mobile_presentation/pubspec.yaml
 │   └── tutorial/pubspec.yaml               # Git repository
 └── standalone/
-    └── wavepay/                            # Git repository
+    └── store_app/                            # Git repository
         └── pubspec.yaml
 ```
 
@@ -50,23 +50,23 @@ ignore_packages: []
 
 changelogs:
   tags:
-    trim-prefix: ["wp/*/"]
+    trim-prefix: ["store/*/"]
 
   repo-names:
-    wavepay: WP Standalone AAR
+    store_app: Demo Store App
     core: Core Packages
-    sm: Send Money
-    tutorial_feature: Tutorial
+    checkout_group: Checkout
+    help_feature: Tutorial
 
   groups:
     - key: core
       name: Core Packages
-      includes: [core_interface, core_utils]
-    - key: sm
-      name: Send Money
+      includes: [foundation_api, foundation_utils]
+    - key: checkout_group
+      name: Checkout
       includes:
-        - send_money_utils
-        - send_money_mobile_presentation
+        - checkout_utils
+        - checkout_mobile_presentation
 
   prefixes:
     feat: Features
@@ -170,11 +170,11 @@ filters, prefixes, or grouping. These settings do not retroactively alter files.
 Pass exact standalone Git tags, including any namespace:
 
 ```sh
-dep-gen changelogs wp/android/2.1.3-rc.2 wp/android/2.2.0-rc.13 -o prechangelogs.md --overwrite
+dep-gen changelogs store/android/1.0.0-rc.1 store/android/1.1.0-rc.2 -o prechangelogs.md --overwrite
 ```
 
-The example manifest's `tags.trim-prefix: ["wp/*/"]` produces
-`## 2.1.3-rc.2 → 2.2.0-rc.13`. Without trimming, full tag names appear.
+The example manifest's `tags.trim-prefix: ["store/*/"]` produces
+`## 1.0.0-rc.1 → 1.1.0-rc.2`. Without trimming, full tag names appear.
 Lightweight and annotated tags are supported, including explicit `refs/tags/`
 arguments. Hash inputs and other revisions such as `HEAD~1` still display short
 hashes; the generator does not guess a tag for a hash.
@@ -183,7 +183,7 @@ Trim patterns match only the beginning of the tag. The first matching pattern
 wins, `*` matches within one slash-separated component, and every pattern must
 end in `/`. `**` is not supported. Trimming never removes the complete tag;
 unmatched tags retain their names. These are display rules only: passing
-`2.1.3-rc.2` cannot select a tag actually named `wp/android/2.1.3-rc.2`.
+`1.0.0-rc.1` cannot select a tag actually named `store/android/1.0.0-rc.1`.
 
 Generated entries contain an invisible HTML comment identifying the full commit
 range. Duplicate detection and `--overwrite` use it when labels change, and can
@@ -277,9 +277,9 @@ character. To exclude a directory, use `directory/**`, not a trailing slash.
 Absolute patterns and `..` traversal are rejected.
 
 A commit is omitted from a package only if **all changes within that package**
-are ignored. For example, a WP feature commit that also updates WC's
-`.flutter-plugins-dependencies` appears under WP but not WC when that file is
-ignored. An actual WC source change in the same commit keeps the WC entry.
+are ignored. For example, a mobile feature commit that also updates the web package's
+`.flutter-plugins-dependencies` appears under mobile but not web when that file is
+ignored. An actual web source change in the same commit keeps the web entry.
 
 Avoid blanket exclusions for assets, `pubspec.yaml`, lockfiles, or generated Dart
 source unless your team has decided to hide those changes. They can describe
@@ -292,7 +292,7 @@ The following uses illustrative hashes:
 ```markdown
 ## 1234567 → 89abcde
 
-### WP Standalone AAR
+### Demo Store App
 
 #### Bug Fixed
 
@@ -300,7 +300,7 @@ The following uses illustrative hashes:
 
 ---
 
-### Send Money
+### Checkout
 
 #### Features
 
