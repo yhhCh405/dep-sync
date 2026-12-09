@@ -23,8 +23,13 @@ class PubspecRepository implements PubspecStore {
   /// Malformed YAML or declarations throw before any file is changed.
   @override
   List<GitDependency> readGitDependencies(File file,
+          {Set<String> ignored = const {}}) =>
+      readGitDependenciesSource(file.readAsStringSync(), ignored: ignored);
+
+  /// Reads declarations from a committed pubspec without creating a file.
+  List<GitDependency> readGitDependenciesSource(String source,
       {Set<String> ignored = const {}}) {
-    final document = loadYaml(file.readAsStringSync());
+    final document = loadYaml(source);
     if (document is! YamlMap) {
       throw FormatException('pubspec.yaml must be a YAML map.');
     }

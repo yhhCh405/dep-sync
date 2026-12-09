@@ -15,7 +15,8 @@ void main() {
 
   test('schema documents all supported fields for YAML hover and completion',
       () {
-    expect(properties.keys, unorderedEquals(['workspace', 'ignore_packages']));
+    expect(properties.keys,
+        unorderedEquals(['workspace', 'ignore_packages', 'changelogs']));
     expect(
         fields.keys,
         unorderedEquals([
@@ -33,6 +34,16 @@ void main() {
     }
     expect(fields['use_resolution_workspace']['type'], 'boolean');
     expect(fields['use_resolution_workspace']['default'], false);
+  });
+
+  test('prefix title schema permits normal names and rejects multiline names',
+      () {
+    final pattern = RegExp(properties['changelogs']['properties']['prefixes']
+        ['additionalProperties']['pattern'] as String);
+    expect(pattern.hasMatch('Features'), true);
+    expect(pattern.hasMatch('Corrections'), true);
+    expect(pattern.hasMatch('First\nSecond'), false);
+    expect(pattern.hasMatch('First\rSecond'), false);
   });
 
   test('schema modelines resolve and all example manifests parse', () {

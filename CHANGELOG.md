@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.3.0
+
+- Display Git tag release headings with configurable `changelogs.tags.trim-prefix` patterns
+  and stable commit-range identity when overwriting notes.
+
+- Customize commit-prefix section titles with `changelogs.prefixes`, including shared headings.
+
+- Add `dep-gen changelogs` as the short generation executable.
+
+- Exclude metadata-only package changes through package-relative `changelogs.ignore.files` globs.
+
+- Filter generated standalone and package logs using `changelogs.ignore.commits` commit-type
+  patterns, including scoped types and `*` wildcards.
+
+- Generate standalone and pinned package release notes with `dep-sync generate changelogs`
+  (alias `g`), configurable names/groups, and `-o` / `--output` Markdown files.
+
 ## 0.2.5
 
 - Resolve native Pub workspaces after pull using the consumer FVM pin, with

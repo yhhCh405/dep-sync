@@ -17,6 +17,14 @@
 
 ---
 
+- [Quick start](#quick-start)
+- [Manifest configuration](#configuration)
+- [CLI reference](#cli-reference)
+- [Generate release changelogs](#generate-release-changelogs)
+- [Troubleshooting](#troubleshooting)
+- [Examples](#examples)
+- [Development and contributing](#development-and-contributing)
+
 ## Why dep_sync?
 
 If your Flutter app depends on packages stored in **separate Git repositories**, keeping an editable local workspace aligned with `pubspec.yaml` gets repetitive:
@@ -48,11 +56,11 @@ workspace/
 ├── .dep-sync/manifest.yaml
 ├── standalone/
 │   ├── customer_app/pubspec.yaml
-│   └── merchant_app/pubspec.yaml
+│   └── store_app/pubspec.yaml
 └── packages/
-    ├── flutter-core/            # One Git repository
-    │   ├── core_interface/pubspec.yaml
-    │   └── core_utils/pubspec.yaml
+    ├── app-foundation/            # One Git repository
+    │   ├── foundation_api/pubspec.yaml
+    │   └── foundation_utils/pubspec.yaml
     └── payment-feature/         # Another Git repository
         ├── payment_ui/pubspec.yaml
         └── payment_utils/pubspec.yaml
@@ -222,30 +230,88 @@ Then run `flutter pub get` (or `dart pub get`). Keep local overrides out of vers
 
 ## Configuration
 
-`.dep-sync/manifest.yaml` describes **repository locations** and workspace behavior. Dependency versions stay in the app's pubspec:
+`.dep-sync/manifest.yaml` configures repository discovery, native Pub workspaces,
+and changelog presentation. Dependency URLs and pinned versions remain in the
+standalone app's pubspec. The nearest ancestor containing the manifest defines
+the workspace root. Run commands from an app directory or use `--cwd`.
+
+Folder names are configurable: `apps`, `standalone`, `products`, `libraries`,
+and `demos` are all valid choices. See [Example 3](example/example-workspace-3/README.md).
+
+### Complete manifest example
+
+Save this at `<workspace>/.dep-sync/manifest.yaml`. Replace the names with the
+actual `name:` values from your pubspecs, not repository folder names.
 
 ```yaml
 workspace:
   search_roots:
-    - apps
     - packages
+    - standalone
   default_clone_root: packages
-  use_resolution_workspace: false
+  use_resolution_workspace: true
 
-ignore_packages:
-  - experimental_sdk
+ignore_packages: []
+
+changelogs:
+  tags:
+    trim-prefix: ["store/*/"]
+
+  repo-names:
+    store_app: Demo Store App
+    core: Core Packages
+    checkout_group: Checkout
+    help_feature: Tutorial
+
+  groups:
+    - key: core
+      name: Core Packages
+      includes: [foundation_api, foundation_utils]
+    - key: checkout_group
+      name: Checkout
+      includes:
+        - checkout_utils
+        - checkout_mobile_presentation
+
+  prefixes:
+    feat: Features
+    add: Features
+    fix: Bug Fixed
+    refactor: Refactor
+    update: Updates
+    restore: Restored
+
+  ignore:
+    commits:
+      - test
+      - "chore*"
+    files:
+      - .flutter-plugins-dependencies
+      - .flutter-plugins
+      - ".dart_tool/**"
+      - "build/**"
+      - ".fvm/**"
+      - "**/.DS_Store"
 ```
 
-| Field | Purpose |
-| --- | --- |
-| `workspace.search_roots` | Relative directories searched recursively for existing clones. Defaults to `[apps, packages]`. |
-| `workspace.default_clone_root` | Parent directory for missing clones. Defaults to `packages` and is also searched automatically. |
-| `workspace.use_resolution_workspace` | Opt in to generating Dart Pub workspace configuration after a successful pull. Defaults to `false`. |
-| `ignore_packages` | Exact dependency names to leave unmanaged. |
+The ignore lists above are recommendations, not built-in defaults. Keep any types
+or files whose changes you want release reviewers to see.
 
-`workspace: {}` uses the default search roots `apps` and `packages`, and the default clone root `packages`. Run commands from an app directory or pass `--cwd <path>`. The CLI finds the nearest manifest by walking up parent directories. Paths are relative to the workspace root, not the manifest's `.dep-sync/` folder.
+### Workspace configuration reference
 
-Folder names are configurable. You can use `standalone/` and `packages/`, or names such as `products/`, `libraries/`, and `demos/`; see [Example 3](example/example-workspace-3/README.md).
+| Field | Default | Behavior |
+| --- | --- | --- |
+| `workspace.search_roots` | `[apps, packages]` | Recursively search for existing checkouts, matching origin URLs. |
+| `workspace.default_clone_root` | `packages` | Parent directory for missing clones; also searched for existing checkouts. |
+| `workspace.use_resolution_workspace` | `false` | Prepare a native Pub workspace for the selected app and resolve it during pull unless skipped. |
+| `ignore_packages` | `[]` | Exact dependency names excluded from synchronization, pinning, and changelog traversal. |
+
+Workspace paths are relative to the workspace root, use forward slashes, and must
+stay inside it. Absolute paths, `..` segments, `.git` segments, and symlink checkout
+locations are rejected. Do not configure two searchable checkouts with the same
+origin. Packages sharing one Git repository cannot be partially ignored.
+Native Pub workspace members need a Dart SDK lower bound of at least 3.6.0;
+dep-sync does not rewrite member SDK constraints to satisfy this requirement.
 
 ### Editor hover help and completion
 
@@ -300,13 +366,14 @@ See the [multi-package workspace example](example/example-workspace-2/README.md)
 
 ## CLI reference
 
-The `dep-pull` and `dep-push` aliases display a bordered DEP-SYNC notice with the subtitle **Git Multi-Repos Workspace Dependencies Synchronization**. Terminal color is disabled for redirected output and when `NO_COLOR` is set.
+The `dep-pull`, `dep-push`, and `dep-gen` aliases display a bordered DEP-SYNC notice with the subtitle **Git Multi-Repos Workspace Dependencies Synchronization**. Terminal color is disabled for redirected output and when `NO_COLOR` is set.
 
 **Recommended everyday commands:**
 
 ```bash
 dep-pull [options]
 dep-push [options]
+dep-gen changelogs <commit-from> <commit-to> [options]
 ```
 
 **Unified CLI alternatives:**
@@ -314,11 +381,12 @@ dep-push [options]
 ```bash
 dep-sync pull [options]
 dep-sync push [options]
+dep-sync generate changelogs <commit-from> <commit-to> [options]
 dep-sync --help
 dep-sync --version
 ```
 
-Both commands support `--cwd <consumer-directory>` and `--verbose`; `DEP_SYNC_VERBOSE=1` enables verbose output.
+`dep-pull` and `dep-push` support `--cwd <consumer-directory>` and `--verbose`; `DEP_SYNC_VERBOSE=1` enables verbose output.
 
 | Pull option | Behavior |
 | --- | --- |
@@ -357,6 +425,214 @@ Both commands support `--cwd <consumer-directory>` and `--verbose`; `DEP_SYNC_VE
 
 </details>
 
+## Generate release changelogs
+
+Generate release notes from standalone commits and their pinned package versions,
+without collecting repository histories by hand. This command uses the complete
+[manifest configuration](#complete-manifest-example) shown above.
+
+Run from the standalone repository, using its two release commits:
+
+```sh
+dep-gen changelogs <commit-from> <commit-to>
+dep-gen changelogs <commit-from> <commit-to> -o prechangelogs.md
+dep-gen changelogs <commit-from> <commit-to> -o prechangelogs.md --overwrite
+```
+
+Replace the angle-bracket arguments with real commit hashes or Git revisions.
+The starting commit is excluded; the ending commit is included. The starting
+commit must be an ancestor of the ending commit.
+
+Equivalent spellings remain available:
+
+```sh
+dep-sync generate changelogs <commit-from> <commit-to>
+dep-sync g changelogs <commit-from> <commit-to>
+```
+
+| Option | Behavior |
+| --- | --- |
+| `-o`, `--output` | Destination Markdown file; defaults to `CHANGELOG.md`. Relative paths use the standalone directory. |
+| `--cwd` | Standalone directory to use instead of the current directory. |
+| `--overwrite` | Replace an existing entry for the same range in place, preserving entries for other ranges. |
+
+New ranges are prepended to an existing output. Duplicate ranges fail unless
+`--overwrite` is supplied. Regenerate with `--overwrite` after changing naming,
+filters, prefixes, or grouping. These settings do not retroactively alter files.
+
+### Tag headings and prefix trimming
+
+Pass exact standalone Git tags, including any namespace:
+
+```sh
+dep-gen changelogs store/android/1.0.0-rc.1 store/android/1.1.0-rc.2 -o prechangelogs.md --overwrite
+```
+
+The example manifest's `tags.trim-prefix: ["store/*/"]` produces
+`## 1.0.0-rc.1 → 1.1.0-rc.2`. Without trimming, full tag names appear.
+Lightweight and annotated tags are supported, including explicit `refs/tags/`
+arguments. Hash inputs and other revisions such as `HEAD~1` still display short
+hashes; the generator does not guess a tag for a hash.
+
+Trim patterns match only the beginning of the tag. The first matching pattern
+wins, `*` matches within one slash-separated component, and every pattern must
+end in `/`. `**` is not supported. Trimming never removes the complete tag;
+unmatched tags retain their names. These are display rules only: passing
+`1.0.0-rc.1` cannot select a tag actually named `store/android/1.0.0-rc.1`.
+
+Generated entries contain an invisible HTML comment identifying the full commit
+range. Duplicate detection and `--overwrite` use it when labels change, and can
+also replace older entries identified by short-hash headings. Preserve this
+comment when manually editing notes. Older tag headings without a marker cannot
+be reliably matched after their labels change.
+
+### How package commit ranges are found
+
+1. Read the standalone pubspec committed at each endpoint.
+2. Match direct Git dependencies by package name and normalized repository URL.
+3. Locate the local repository using the manifest's search roots.
+4. Read commits between the two pinned dependency hashes, restricted to the
+   package's `git.path` and any old package path when it moved.
+5. Apply file exclusions and commit-type exclusions, then group and render notes.
+
+Working pubspec edits and dependency checkout HEADs do not determine the release
+range. Changed dependency refs must be commit hashes; mutable branch names cannot
+provide a reproducible historical package range. Both objects must already exist
+locally. The generator does not fetch, clone, check out, run Pub, or run Melos.
+
+Merge commits are omitted; ordinary commits reachable through merges are included.
+Commit subjects provide note text, with seven-character commit hashes.
+Added/removed dependencies and repository replacements receive Other Changes
+entries rather than importing their entire history. Hosted, SDK, local path, and
+transitive Git dependencies are not traversed.
+
+### Names and groups
+
+`repo-names` maps standalone/package pubspec names or group keys to display titles.
+Without a mapping, the package name is displayed. A group has a unique `key`, a
+nonempty `name`, and a nonempty `includes` list of exact package names. A package
+can belong to only one group. `repo-names[group-key]` overrides the group's name.
+
+Group keys and ungrouped package identities are separate: a group key matching
+a standalone or dependency package name does not implicitly include that package.
+Only `includes` selects group members.
+
+A shared commit appears once within a group. Without grouping, a commit that
+changes real files in multiple packages may correctly appear in each package's
+section. Standalone changes appear first; dependency sections follow package-name
+traversal order. Empty sections are omitted. `---` separates displayed sections.
+
+### Commit prefixes and display titles
+
+Default mappings are `feat → Features`, `refactor → Refactor`, and
+`fix → Bug Fixed`. `changelogs.prefixes` extends or overrides them. Prefix keys
+must be lowercase; commit matching is case-insensitive.
+
+| Subject | With the example manifest |
+| --- | --- |
+| `feat: Add note UI` | Features: Add note UI |
+| `add(scope) : Add note UI` | Features: Add note UI |
+| `FIX : Prevent duplicate requests` | Bug Fixed: Prevent duplicate requests |
+| `fix(auth)!: Change session handling` | Bug Fixed: Change session handling |
+| `update: Refresh copy` | Updates: Refresh copy |
+| `Improve copy` | Other Changes: Improve copy |
+
+Spaces or tabs before `:` are accepted. Mapped prefixes are removed from displayed
+subjects. Unknown types remain under Other Changes with their original subjects.
+Prefixes with the same title share one category. Default category order is
+Features, Refactor, Bug Fixed; additional configured categories follow, then
+Other Changes. Breaking-change `!` is accepted but does not create a separate
+breaking-changes section.
+
+### Ignore commits
+
+`changelogs.ignore.commits` matches the original commit **type**, not the whole
+subject and not the configured display title. Matching is case-insensitive.
+
+- `test` excludes `test:`, `test(unit):`, and `test! :`.
+- `chore*` excludes `chore:`, `chore(ci):`, and `chore-release:`.
+- `test` does not exclude `testimony:`.
+- `*` excludes all recognized prefixed subjects; unprefixed subjects remain.
+
+Only `*` is supported as a wildcard for commit-type filters. Quote patterns that
+start with `*` because YAML otherwise interprets them as aliases.
+
+### Ignore files
+
+`changelogs.ignore.files` uses case-sensitive Git glob patterns relative to each
+package root, or the standalone root for standalone commits.
+
+| Pattern | Matches |
+| --- | --- |
+| `.flutter-plugins-dependencies` | That exact metadata file at the package root. |
+| `.fvm/**` | Files under the root FVM directory. |
+| `build/**` | Files under the root build directory. |
+| `**/*.g.dart` | Generated Dart files at the root or any nested depth. |
+| `**/.DS_Store` | Finder metadata at any depth. |
+| `assets/icon?.png` | One-character variants such as `assets/icon1.png`. |
+
+`*` matches within a path component; `**` crosses directories; `?` matches one
+character. To exclude a directory, use `directory/**`, not a trailing slash.
+Absolute patterns and `..` traversal are rejected.
+
+A commit is omitted from a package only if **all changes within that package**
+are ignored. For example, a mobile feature commit that also updates the web package's
+`.flutter-plugins-dependencies` appears under mobile but not web when that file is
+ignored. An actual web source change in the same commit keeps the web entry.
+
+Avoid blanket exclusions for assets, `pubspec.yaml`, lockfiles, or generated Dart
+source unless your team has decided to hide those changes. They can describe
+meaningful behavior or dependency updates.
+
+### Example output
+
+The following uses illustrative hashes:
+
+```markdown
+## 1234567 → 89abcde
+
+### Demo Store App
+
+#### Bug Fixed
+
+- Prevent duplicate requests (123abcd)
+
+---
+
+### Checkout
+
+#### Features
+
+- Add note UI (456abcd)
+```
+
+## Migrate earlier development configuration
+
+Earlier unreleased revisions used a list under `changelogs.ignore` and a separate
+`changelogs.ignore-paths`. Replace them with:
+
+```yaml
+changelogs:
+  ignore:
+    commits: [test, "chore*"]
+    files: [.flutter-plugins-dependencies, ".fvm/**"]
+```
+
+The old layout is rejected; it is not silently interpreted as the new layout.
+
+## Troubleshooting
+
+| Symptom | Action |
+| --- | --- |
+| This commit range already exists | Add `--overwrite` to replace that range. |
+| Package appears because only tool metadata changed | Add a package-relative pattern to `ignore.files`, then regenerate. |
+| `fix :` appears as Other Changes | Update to the implementation accepting whitespace; use `prefixes` for additional types. |
+| Missing repository or object | Make the target checkout and both historical objects available locally through normal Git operations. |
+| Non-forward or divergent range | Check endpoint order and history; the generator requires ancestry in app and changed package ranges. |
+| Multiple checkouts match a dependency | Narrow search roots or remove the ambiguity. |
+| Ignore option fails validation | Check the nested layout and distinguish commit-type patterns from file globs. |
+| Changed notes are not reflected | Regenerate the same output with `--overwrite`; existing Markdown is not updated automatically. |
+
 ## Examples
 
 | Example | Best for | What it demonstrates |
@@ -386,6 +662,17 @@ dart test
 dart run example/local_demo.dart
 dart pub publish --dry-run
 ```
+
+To test your checkout without publishing:
+
+```sh
+dart pub global activate --source path /absolute/path/to/dep-sync
+dep-gen changelogs --help
+```
+
+Path activation uses the local checkout. If an older generated executable snapshot
+is reused after edits, remove only the generated snapshots under
+`.dart_tool/pub/bin/dep_sync/`, reactivate, and verify the command again.
 
 CI tests real local Git repository scenarios on macOS, Linux, and Windows with Dart 3.6.2 and stable. For publishing and version tagging, see [RELEASING.md](RELEASING.md).
 

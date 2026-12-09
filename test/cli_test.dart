@@ -18,14 +18,14 @@ void main() {
   test('version agrees with package metadata', () async {
     expect(packageVersion,
         loadYaml(File('pubspec.yaml').readAsStringSync())['version']);
-    for (final name in ['dep_sync', 'dep_pull', 'dep_push']) {
+    for (final name in ['dep_sync', 'dep_pull', 'dep_push', 'dep_gen']) {
       final result = await cli(name, ['--version']);
       expect(result.exitCode, 0);
       expect(result.stdout.toString(), contains(packageVersion));
     }
   });
   test('aliases print the product notice once before output', () async {
-    for (final name in ['dep_pull', 'dep_push']) {
+    for (final name in ['dep_pull', 'dep_push', 'dep_gen']) {
       final result = await cli(name, ['--version']);
       expect(result.exitCode, 0);
       final output = result.stdout.toString();
@@ -49,7 +49,7 @@ void main() {
     expect(colored.replaceAll(RegExp(r'\x1b\[[0-9;]*m'), ''), plain);
   });
   test('all executable entrypoints provide help', () async {
-    for (final name in ['dep_sync', 'dep_pull', 'dep_push']) {
+    for (final name in ['dep_sync', 'dep_pull', 'dep_push', 'dep_gen']) {
       final result = await cli(name, ['--help']);
       expect(result.exitCode, 0);
       expect(result.stdout.toString(), contains('Usage:'));
