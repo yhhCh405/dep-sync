@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "dep_sync workspace manifest",
-  "description": "Configures repository discovery, cloning, optional Pub workspace generation, and package exclusions. Save as .dep-sync/manifest.yaml at the shared workspace root.",
+  "description": "Configures repository discovery, native Pub workspaces, package exclusions, and changelog generation. Save as .dep-sync/manifest.yaml at the shared workspace root.",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -34,7 +34,7 @@
         "use_resolution_workspace": {
           "type": "boolean",
           "default": false,
-          "description": "When true, pull prepares a root Pub workspace for the selected app, managed Git packages, local path dependencies, and explicit nested workspace members. Requires each member's Dart SDK lower bound to be at least 3.6.0. Creates resolution overrides when needed, preserves compatible user configuration, and rejects conflicts without rewriting SDK constraints. Does not run pub get or Melos. Defaults to false; disabling it leaves existing generated files in place."
+          "description": "When true, pull prepares a root Pub workspace for the selected app, managed Git packages, local path dependencies, and explicit nested workspace members. Requires each member's Dart SDK lower bound to be at least 3.6.0. Creates resolution overrides when needed, preserves compatible user configuration, and rejects conflicts without rewriting SDK constraints. Pull resolves dependencies after preparation unless --skip-pub-get is supplied; Melos is not required. Defaults to false; disabling it leaves existing generated files in place."
         }
       }
     },
@@ -143,7 +143,7 @@
           "additionalProperties": {
             "type": "string",
             "minLength": 1,
-            "pattern": "^[^\\r\\n]+$"
+            "pattern": "^[^\r\n]+$"
           },
           "examples": [
             {
