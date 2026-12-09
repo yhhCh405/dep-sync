@@ -299,6 +299,35 @@ changelogs:
     expect(plain, startsWith('## 1.0.0-rc.1 → 1.1.0-rc.2\n'));
   });
 
+  for (final key in ['app', 'checkout_mobile']) {
+    test('group key $key does not absorb an ungrouped package', () async {
+      final (start, end) = await history();
+      f.manifest('''workspace: {}
+changelogs:
+  groups:
+    - key: $key
+      name: Utility Changes
+      includes: [checkout_utils]
+''');
+      final result =
+          await GenerateChangelogs().generate(start, end, cwd: f.consumer.path);
+      expect(result, contains('### app\n'));
+      expect(result, contains('### checkout\\_mobile\n'));
+      expect(result, contains('### Utility Changes\n'));
+      final app = result.split('### app\n')[1].split('\n---').first;
+      final utilities =
+          result.split('### Utility Changes\n')[1].split('\n---').first;
+      final mobile =
+          result.split('### checkout\\_mobile\n')[1].split('\n---').first;
+      expect(app, contains('Refactored workspace'));
+      expect(app, isNot(contains('Add note UI')));
+      expect(utilities, contains('Correct note text'));
+      expect(utilities, isNot(contains('Refactored workspace')));
+      expect(mobile, contains('Add note UI'));
+      expect(mobile, isNot(contains('Correct note text')));
+    });
+  }
+
   test('rejects reversed standalone range', () async {
     final (start, end) = await history();
     await expectLater(

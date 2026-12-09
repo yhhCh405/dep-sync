@@ -403,7 +403,7 @@ CI tests real local Git repository scenarios on macOS, Linux, and Windows with D
 
 ## Generate release changelogs
 
-See the [developer guide](docs/DEVELOPER_GUIDE.md) for the complete manifest,
+See the [developer guide](doc/DEVELOPER_GUIDE.md) for the complete manifest,
 filter rules, prefix mappings, examples, migration, and troubleshooting.
 
 From a standalone repository, compare two committed app versions:

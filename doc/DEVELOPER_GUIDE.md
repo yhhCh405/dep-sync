@@ -218,6 +218,10 @@ Without a mapping, the package name is displayed. A group has a unique `key`, a
 nonempty `name`, and a nonempty `includes` list of exact package names. A package
 can belong to only one group. `repo-names[group-key]` overrides the group's name.
 
+Group keys and ungrouped package identities are separate: a group key matching
+a standalone or dependency package name does not implicitly include that package.
+Only `includes` selects group members.
+
 A shared commit appears once within a group. Without grouping, a commit that
 changes real files in multiple packages may correctly appear in each package's
 section. Standalone changes appear first; dependency sections follow package-name

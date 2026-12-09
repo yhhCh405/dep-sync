@@ -52,8 +52,10 @@ class GenerateChangelogs {
           config.groups.where((group) => group.includes.contains(package));
       final group = groups.isEmpty ? null : groups.single;
       final key = group?.key ?? package;
-      return sections.putIfAbsent(
-          key, () => _Section(config.repoNames[key] ?? group?.name ?? package));
+      final identity =
+          group == null ? 'package:$package' : 'group:${group.key}';
+      return sections.putIfAbsent(identity,
+          () => _Section(config.repoNames[key] ?? group?.name ?? package));
     }
 
     section(name).addAll(await _log(
