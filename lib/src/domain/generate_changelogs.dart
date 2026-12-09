@@ -104,8 +104,11 @@ class GenerateChangelogs {
     }
     final buffer =
         StringBuffer('## ${start.substring(0, 7)} → ${end.substring(0, 7)}\n');
+    var firstSection = true;
     for (final entry
         in sections.values.where((entry) => entry.changes.isNotEmpty)) {
+      if (!firstSection) buffer.writeln('\n---');
+      firstSection = false;
       buffer.writeln('\n### ${_escape(entry.name)}');
       for (final category in [
         'Features',

@@ -84,7 +84,8 @@ changelogs:
     final result =
         await GenerateChangelogs().generate(start, end, cwd: f.consumer.path);
     expect(result, contains('### WP Standalone AAR'));
-    expect(result, contains('### Send Money'));
+    expect(result, contains('\n\n---\n\n### Send Money'));
+    expect(RegExp(r'^---$', multiLine: true).allMatches(result), hasLength(1));
     expect(result, contains('#### Features'));
     expect(result, contains('#### Refactor'));
     expect(result, contains('#### Bug Fixed'));
