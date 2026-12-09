@@ -79,7 +79,7 @@ class ManifestRepository {
   ChangelogConfig _changelogs(Object? value) {
     if (value == null) return const ChangelogConfig();
     if (value is! Map) throw FormatException('changelogs must be a map.');
-    _keys(value, {'repo-names', 'groups', 'ignore'}, 'changelogs');
+    _keys(value, {'repo-names', 'groups', 'ignore', 'prefixes'}, 'changelogs');
     final ignored =
         value.containsKey('ignore') ? value['ignore'] : <String, Object>{};
     if (ignored is! Map) {
@@ -106,6 +106,21 @@ class ManifestRepository {
             'Use a glob such as dir/** to ignore a directory: $pattern');
       }
     }
+    final configuredPrefixes = value['prefixes'] ?? {};
+    if (configuredPrefixes is! Map ||
+        configuredPrefixes.entries.any((e) =>
+            e.key is! String ||
+            !RegExp(r'^[a-z][a-z0-9_-]*$').hasMatch(e.key as String) ||
+            e.value is! String ||
+            (e.value as String).trim().isEmpty ||
+            RegExp(r'[\r\n]').hasMatch(e.value as String))) {
+      throw FormatException(
+          'changelogs.prefixes must map lowercase commit types to nonempty single-line section titles.');
+    }
+    final prefixes = {
+      ...defaultChangelogPrefixes,
+      ...configuredPrefixes.cast<String, String>()
+    };
     final names = value['repo-names'] ?? {};
     if (names is! Map ||
         names.entries.any((e) =>
@@ -151,7 +166,8 @@ class ManifestRepository {
         repoNames: names.cast<String, String>(),
         groups: parsed,
         ignore: ignore,
-        ignorePaths: ignorePaths);
+        ignorePaths: ignorePaths,
+        prefixes: prefixes);
   }
 
   /// Rejects unsupported keys so configuration mistakes cannot silently take effect.

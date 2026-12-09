@@ -35,7 +35,8 @@ class ChangelogConfig {
       {this.repoNames = const {},
       this.groups = const [],
       this.ignore = const [],
-      this.ignorePaths = const []});
+      this.ignorePaths = const [],
+      this.prefixes = defaultChangelogPrefixes});
   final Map<String, String> repoNames;
   final List<ChangelogGroup> groups;
 
@@ -44,6 +45,9 @@ class ChangelogConfig {
 
   /// Package-relative Git glob patterns excluded from changelog history.
   final List<String> ignorePaths;
+
+  /// Commit types mapped to section titles.
+  final Map<String, String> prefixes;
 }
 
 /// Packages whose changes should share one section.
@@ -54,3 +58,10 @@ class ChangelogGroup {
   final String name;
   final List<String> includes;
 }
+
+/// Default headings for recognized Conventional Commit types.
+const defaultChangelogPrefixes = {
+  'feat': 'Features',
+  'refactor': 'Refactor',
+  'fix': 'Bug Fixed'
+};

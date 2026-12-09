@@ -432,6 +432,10 @@ Add optional names and package groups to `.dep-sync/manifest.yaml`:
 
 ```yaml
 changelogs:
+  prefixes:
+    add: Features
+    update: Updates
+    restore: Restored
   ignore:
     commits:
       - test     # test: and test(scope):
@@ -484,3 +488,10 @@ package match ignored paths; real changes in other packages remain included.
 
 Whitespace before the commit-prefix colon is accepted: `fix :` and
 `fix(scope) :` are categorized and filtered the same as `fix:`.
+
+Use `changelogs.prefixes` to map commit types to display headings. Defaults are
+`feat: Features`, `refactor: Refactor`, and `fix: Bug Fixed`; configured entries
+extend or override them. For example, `add: Features` combines `add :` and `feat:`
+commits under Features, while `fix: Corrections` renames Bug Fixed. Config keys
+must be lowercase; commit matching is case-insensitive. Ignore-commit filters
+still match the original commit type, independently of its display title.

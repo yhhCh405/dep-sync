@@ -133,6 +133,25 @@
               ]
             }
           }
+        },
+        "prefixes": {
+          "type": "object",
+          "description": "Maps lowercase commit types to section titles. Merged with feat: Features, refactor: Refactor, fix: Bug Fixed. Types sharing a title share a section. Matching is case-insensitive and accepts scopes, !, and whitespace before the colon. Unknown types remain under Other Changes.",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_-]*$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^\\r\\n]+$"
+          },
+          "examples": [
+            {
+              "add": "Features",
+              "fix": "Bug Fixes",
+              "update": "Updates"
+            }
+          ]
         }
       }
     }

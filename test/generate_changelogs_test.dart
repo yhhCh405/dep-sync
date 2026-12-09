@@ -40,7 +40,8 @@ void main() {
         'chore-ci!: Package CI',
         'chore: Package cleanup',
         'testimony: Keep exact nonmatch',
-        'Update package docs'
+        'Update package docs',
+        'ADD(scope)  : Custom feature'
       ]) {
         File(p.join(repo.path, 'utils', 'note.dart'))
             .writeAsStringSync(subject);
@@ -227,6 +228,27 @@ changelogs:
     expect(metadata, contains('No changes.'));
   });
 
+  test('custom prefixes rename and combine categories', () async {
+    final (start, end) = await history(noisy: true);
+    final manifest =
+        File(p.join(f.workspace.path, '.dep-sync', 'manifest.yaml'));
+    manifest.writeAsStringSync(manifest.readAsStringSync().replaceFirst(
+        'changelogs:',
+        'changelogs:\n  prefixes: {feat: Enhancements, add: Enhancements, fix: Corrections}'));
+    final result =
+        await GenerateChangelogs().generate(start, end, cwd: f.consumer.path);
+    expect(result, contains('#### Enhancements'));
+    expect(result, contains('Add note UI'));
+    expect(result, contains('Custom feature'));
+    expect(result, isNot(contains('ADD(scope)')));
+    expect(result, contains('#### Corrections\n\n- Correct note text'));
+    expect(result, isNot(contains('#### Features')));
+    expect(result, isNot(contains('#### Bug Fixed')));
+    expect(result, contains('#### Refactor'));
+    final money = result.split('### Send Money').last;
+    expect('#### Enhancements'.allMatches(money), hasLength(1));
+  });
+
   test('rejects reversed standalone range', () async {
     final (start, end) = await history();
     await expectLater(
@@ -264,6 +286,10 @@ changelogs:
 
   test('manifest rejects overlapping groups and unknown changelog options', () {
     const parser = ManifestRepository();
+    for (final prefixes in ['{Fix: Bugs}', '{fix: 1}', '{fix: ""}']) {
+      expect(() => parser.parse('changelogs: {prefixes: $prefixes}'),
+          throwsFormatException);
+    }
     expect(() => parser.parse('changelogs: {ignore: [test]}'),
         throwsFormatException);
     expect(() => parser.parse('changelogs: {ignore: {unknown: []}}'),

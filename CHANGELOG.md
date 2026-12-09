@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Customize commit-prefix section titles with `changelogs.prefixes`, including shared headings.
+
 - Add `dep-gen changelogs` as the short generation executable.
 
 - Exclude metadata-only package changes through package-relative `changelogs.ignore.files` globs.

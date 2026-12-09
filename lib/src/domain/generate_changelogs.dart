@@ -10,6 +10,7 @@ import '../infrastructure/pubspec_repository.dart';
 import '../infrastructure/repository_locator.dart';
 import '../infrastructure/workspace_locator.dart';
 import 'git_dependency.dart';
+import 'workspace_manifest.dart';
 
 /// Generates release notes from committed consumer and dependency history.
 /// Does not fetch, checkout, or modify repositories other than the output file.
@@ -63,7 +64,8 @@ class GenerateChangelogs {
             ? '.'
             : p.relative(consumer.path, from: root.path),
         ignore: config.ignore,
-        ignorePaths: config.ignorePaths));
+        ignorePaths: config.ignorePaths,
+        prefixes: config.prefixes));
     final locator = RepositoryLocator(git);
     final index = await locator.index(workspace, manifest);
     const normalizer = GitUrlNormalizer();
@@ -103,7 +105,8 @@ class GenerateChangelogs {
           repository, first, last, b.path.isEmpty ? '.' : b.path,
           oldPath: a.path.isEmpty ? '.' : a.path,
           ignore: config.ignore,
-          ignorePaths: config.ignorePaths));
+          ignorePaths: config.ignorePaths,
+          prefixes: config.prefixes));
     }
     final buffer =
         StringBuffer('## ${start.substring(0, 7)} → ${end.substring(0, 7)}\n');
@@ -113,16 +116,11 @@ class GenerateChangelogs {
       if (!firstSection) buffer.writeln('\n---');
       firstSection = false;
       buffer.writeln('\n### ${_escape(entry.name)}');
-      for (final category in [
-        'Features',
-        'Refactor',
-        'Bug Fixed',
-        'Other Changes'
-      ]) {
+      for (final category in {...config.prefixes.values, 'Other Changes'}) {
         final changes =
             entry.changes.values.where((change) => change.category == category);
         if (changes.isEmpty) continue;
-        buffer.writeln('\n#### $category\n');
+        buffer.writeln('\n#### ${_escape(category)}\n');
         for (final change in changes) {
           buffer.writeln(
               '- ${_escape(change.subject)}${change.hash.startsWith('dependency:') ? '' : ' (${change.hash.substring(0, 7)})'}');
@@ -158,7 +156,8 @@ class GenerateChangelogs {
       Directory repo, String from, String to, String path,
       {String? oldPath,
       List<String> ignore = const [],
-      List<String> ignorePaths = const []}) async {
+      List<String> ignorePaths = const [],
+      Map<String, String> prefixes = defaultChangelogPrefixes}) async {
     final result = await git.require(repo, [
       'log',
       '--reverse',
@@ -189,17 +188,13 @@ class GenerateChangelogs {
       final split = line.indexOf('\x00');
       final subject = line.substring(split + 1);
       final prefix = RegExp(
-              r'^(feat|fix|refactor)(?:\([^)]*\))?!?[ \t]*:\s*(.*)$',
+              r'^([a-zA-Z][a-zA-Z0-9_-]*)(?:\([^)]*\))?!?[ \t]*:\s*(.*)$',
               caseSensitive: false)
           .firstMatch(subject);
-      final category = switch (prefix?[1]?.toLowerCase()) {
-        'feat' => 'Features',
-        'fix' => 'Bug Fixed',
-        'refactor' => 'Refactor',
-        _ => 'Other Changes',
-      };
+      final mapped = prefixes[prefix?[1]?.toLowerCase()];
+      final category = mapped ?? 'Other Changes';
       return _Change('${repo.path}:${line.substring(0, split)}', category,
-          prefix?[2] ?? subject,
+          mapped == null ? subject : prefix![2]!,
           commit: line.substring(0, split));
     }).toList();
   }
