@@ -47,6 +47,56 @@
         "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$",
         "description": "Exact dependency name from the consuming app's pubspec.yaml."
       }
+    },
+    "changelogs": {
+      "type": "object",
+      "description": "Names and package groups used by dep-sync generate changelogs. Omitted packages use their pubspec names.",
+      "additionalProperties": false,
+      "properties": {
+        "repo-names": {
+          "type": "object",
+          "description": "Maps exact pubspec package names or group keys to human-readable changelog section titles. Group-key mappings override group names.",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "groups": {
+          "type": "array",
+          "description": "Combines listed package changes into one section, deduplicating shared repository commits. Each package may belong to only one group.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "key",
+              "includes"
+            ],
+            "properties": {
+              "key": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Unique group key, optionally mapped to another title in repo-names."
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Default human-readable section title for this package group."
+              },
+              "includes": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Exact package names declared in the standalone pubspec, combined into this section."
+              }
+            }
+          }
+        }
+      }
     }
   },
   "definitions": {

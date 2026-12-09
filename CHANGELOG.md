@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Generate standalone and pinned package release notes with `dep-sync generate changelogs`
+  (alias `g`), configurable names/groups, and `-o` / `--output` Markdown files.
+
 ## 0.2.5
 
 - Resolve native Pub workspaces after pull using the consumer FVM pin, with

@@ -1,0 +1,124 @@
+import 'dart:io';
+
+import 'package:dep_sync/src/domain/generate_changelogs.dart';
+import 'package:dep_sync/src/infrastructure/manifest_repository.dart';
+import 'package:path/path.dart' as p;
+import 'package:test/test.dart';
+
+import 'support/fixture.dart';
+
+void main() {
+  final cliPath = p.join(Directory.current.path, 'bin', 'dep_sync.dart');
+  late Fixture f;
+  setUp(() => f = Fixture());
+  tearDown(() => f.dispose());
+
+  Future<(String, String)> history() async {
+    final repo = await f.remote('send-money',
+        packageName: 'send_money_utils', packagePath: 'utils');
+    File(p.join(repo.path, 'mobile', 'pubspec.yaml'))
+      ..parent.createSync(recursive: true)
+      ..writeAsStringSync('name: send_money_mobile\n');
+    await f.commit(repo, 'initial mobile');
+    final first = await f.head(repo);
+    f.pubspec(
+        'dependencies:\n${f.dependency('send_money_utils', repo, ref: first, path: 'utils')}${f.dependency('send_money_mobile', repo, ref: first, path: 'mobile')}');
+    await git(f.consumer, ['init', '-b', 'main']);
+    await f.commit(f.consumer, 'initial app');
+    final start = await f.head(f.consumer);
+    File(p.join(repo.path, 'utils', 'note.dart')).writeAsStringSync('// note');
+    File(p.join(repo.path, 'mobile', 'note.dart')).writeAsStringSync('// note');
+    await f.commit(repo, 'feat(notes): Add note UI');
+    File(p.join(repo.path, 'unrelated.txt')).writeAsStringSync('unrelated');
+    await f.commit(repo, 'fix: Unrelated repository change');
+    File(p.join(repo.path, 'utils', 'note.dart')).writeAsStringSync('// fixed');
+    await f.commit(repo, 'fix: Correct note text');
+    final last = await f.head(repo);
+    f.pubspec(
+        'dependencies:\n${f.dependency('send_money_utils', repo, ref: last, path: 'utils')}${f.dependency('send_money_mobile', repo, ref: last, path: 'mobile')}');
+    await f.commit(f.consumer, 'refactor: Refactored workspace');
+    final end = await f.head(f.consumer);
+    await f.clone(repo);
+    f.manifest('''workspace: {}
+changelogs:
+  repo-names:
+    app: WP Standalone AAR
+    sm: Send Money
+  groups:
+    - key: sm
+      name: Default Money Title
+      includes: [send_money_utils, send_money_mobile]
+''');
+    return (start, end);
+  }
+
+  test('uses historical pins, path filters, categories and group deduplication',
+      () async {
+    final (start, end) = await history();
+    // Dirty working pubspecs must not affect historical release notes.
+    f.pubspec('');
+    final result =
+        await GenerateChangelogs().generate(start, end, cwd: f.consumer.path);
+    expect(result, contains('### WP Standalone AAR'));
+    expect(result, contains('### Send Money'));
+    expect(result, contains('#### Features'));
+    expect(result, contains('#### Refactor'));
+    expect(result, contains('#### Bug Fixed'));
+    expect('Add note UI'.allMatches(result), hasLength(1));
+    expect(result, isNot(contains('Unrelated repository change')));
+    expect(result, matches(RegExp(r'Add note UI \([0-9a-f]{7}\)')));
+    expect(f.pubspecFile.readAsStringSync(), isNot(contains('send_money')));
+  });
+
+  test('both CLI spellings support custom output paths', () async {
+    final (start, end) = await history();
+    for (final command in ['generate', 'g']) {
+      final result = await Process.run(Platform.resolvedExecutable,
+          [cliPath, command, 'changelogs', start, end, '-o', '$command.md'],
+          workingDirectory: f.consumer.path);
+      expect(result.exitCode, 0, reason: result.stderr.toString());
+      expect(File(p.join(f.consumer.path, '$command.md')).readAsStringSync(),
+          contains('### Send Money'));
+    }
+    expect(File(p.join(f.consumer.path, 'CHANGELOG.md')).existsSync(), false);
+  });
+
+  test('missing dependency objects fail without writing output', () async {
+    final (start, end) = await history();
+    f.clonePath('send-money').deleteSync(recursive: true);
+    await expectLater(
+        GenerateChangelogs().generate(start, end, cwd: f.consumer.path),
+        throwsStateError);
+    expect(File(p.join(f.consumer.path, 'CHANGELOG.md')).existsSync(), false);
+  });
+
+  test('rejects reversed standalone range', () async {
+    final (start, end) = await history();
+    await expectLater(
+        GenerateChangelogs().generate(end, start, cwd: f.consumer.path),
+        throwsStateError);
+  });
+
+  test(
+      'writes custom output preserving prior notes and refuses duplicate ranges',
+      () {
+    final output = File(p.join(f.consumer.path, 'releases', 'notes.md'));
+    output.parent.createSync();
+    output.writeAsStringSync('# Previous notes\n');
+    writeChangelog(output, '## abc1234 → def5678\n\nNew notes.\n');
+    expect(output.readAsStringSync(), endsWith('# Previous notes\n'));
+    expect(() => writeChangelog(output, '## abc1234 → def5678\n'),
+        throwsStateError);
+  });
+
+  test('manifest rejects overlapping groups and unknown changelog options', () {
+    const parser = ManifestRepository();
+    expect(() => parser.parse('changelogs: {unknown: true}'),
+        throwsFormatException);
+    expect(() => parser.parse('''changelogs:
+  groups:
+    - {key: a, name: A, includes: [same]}
+    - {key: b, name: B, includes: [same]}
+'''), throwsFormatException);
+  });
+}

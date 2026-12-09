@@ -11,6 +11,7 @@ class WorkspaceManifest {
     this.defaultCloneRoot = 'packages',
     this.useResolutionWorkspace = false,
     this.ignorePackages = const {},
+    this.changelogs = const ChangelogConfig(),
   });
 
   /// Relative directories to search recursively for existing Git checkouts.
@@ -24,4 +25,22 @@ class WorkspaceManifest {
 
   /// Exact dependency names excluded from both synchronization and ref pinning.
   final Set<String> ignorePackages;
+
+  final ChangelogConfig changelogs;
+}
+
+/// Display names and explicitly ordered package groups for generated changelogs.
+class ChangelogConfig {
+  const ChangelogConfig({this.repoNames = const {}, this.groups = const []});
+  final Map<String, String> repoNames;
+  final List<ChangelogGroup> groups;
+}
+
+/// Packages whose changes should share one section.
+class ChangelogGroup {
+  const ChangelogGroup(
+      {required this.key, required this.name, required this.includes});
+  final String key;
+  final String name;
+  final List<String> includes;
 }

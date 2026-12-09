@@ -8,7 +8,7 @@ import '../domain/workspace_manifest.dart';
 /// Parses `.dep-sync/manifest.yaml` into validated [WorkspaceManifest] settings.
 ///
 /// Use [load] for a known workspace root or [parse] for YAML already in memory.
-/// Only workspace locations and package exclusions are accepted. Legacy project
+/// Workspace settings, exclusions, and changelog naming are accepted. Legacy project
 /// lists, invalid field types, and escaping paths fail with [FormatException].
 class ManifestRepository {
   /// Creates a stateless manifest reader.
@@ -30,7 +30,7 @@ class ManifestRepository {
       throw FormatException(
           'manifest.yaml must be a YAML map. Use workspace: {} for defaults.');
     }
-    _keys(document, {'workspace', 'ignore_packages'}, 'manifest');
+    _keys(document, {'workspace', 'ignore_packages', 'changelogs'}, 'manifest');
     final workspace = document['workspace'] ?? <String, Object>{};
     if (workspace is! Map) {
       throw FormatException('workspace must be a map.');
@@ -68,11 +68,61 @@ class ManifestRepository {
       }
     }
     return WorkspaceManifest(
+      changelogs: _changelogs(document['changelogs']),
       searchRoots: searchRoots,
       defaultCloneRoot: cloneRoot,
       ignorePackages: ignored.toSet(),
       useResolutionWorkspace: useResolutionWorkspace,
     );
+  }
+
+  ChangelogConfig _changelogs(Object? value) {
+    if (value == null) return const ChangelogConfig();
+    if (value is! Map) throw FormatException('changelogs must be a map.');
+    _keys(value, {'repo-names', 'groups'}, 'changelogs');
+    final names = value['repo-names'] ?? {};
+    if (names is! Map ||
+        names.entries.any((e) =>
+            e.key is! String ||
+            (e.key as String).trim().isEmpty ||
+            e.value is! String ||
+            (e.value as String).trim().isEmpty ||
+            (e.value as String).contains('\n'))) {
+      throw FormatException(
+          'changelogs.repo-names must map package/group keys to nonempty single-line names.');
+    }
+    final groups = value['groups'] ?? [];
+    if (groups is! List) {
+      throw FormatException('changelogs.groups must be a list.');
+    }
+    final keys = <String>{};
+    final packages = <String>{};
+    final parsed = <ChangelogGroup>[];
+    for (final group in groups) {
+      if (group is! Map) {
+        throw FormatException('Each changelog group must be a map.');
+      }
+      _keys(group, {'name', 'key', 'includes'}, 'changelog group');
+      final key = group['key'];
+      final name = group['name'];
+      if (key is! String ||
+          key.trim().isEmpty ||
+          !keys.add(key) ||
+          name is! String ||
+          name.trim().isEmpty ||
+          name.contains('\n')) {
+        throw FormatException(
+            'Changelog groups require unique keys and nonempty single-line names.');
+      }
+      final includes = _strings(group['includes'], 'changelog group includes');
+      if (includes.isEmpty || includes.any((item) => !packages.add(item))) {
+        throw FormatException(
+            'Each package may appear in only one changelog group; includes must not be empty.');
+      }
+      parsed.add(ChangelogGroup(key: key, name: name, includes: includes));
+    }
+    return ChangelogConfig(
+        repoNames: names.cast<String, String>(), groups: parsed);
   }
 
   /// Rejects unsupported keys so configuration mistakes cannot silently take effect.

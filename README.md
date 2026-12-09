@@ -400,3 +400,58 @@ CI tests real local Git repository scenarios on macOS, Linux, and Windows with D
 **Useful for your Flutter team?** [Explore on pub.dev](https://pub.dev/packages/dep_sync) · [Report an issue](https://github.com/yhhCh405/dep-sync/issues)
 
 </div>
+
+## Generate release changelogs
+
+From a standalone repository, compare two committed app versions:
+
+```sh
+dep-sync generate changelogs <commit-from> <commit-to>
+dep-sync g changelogs <commit-from> <commit-to> -o releases/notes.md
+```
+
+The default output is `CHANGELOG.md` in the current standalone directory.
+`-o` / `--output` selects another file; relative paths are resolved from the
+standalone directory (`--cwd` is also supported). New notes are prepended while
+existing text is preserved. An already-generated range is rejected to avoid
+accidental duplicate entries.
+
+The command reads the **committed** standalone pubspec at both endpoints. For
+its direct Git dependencies, it compares the pinned package commits, independently
+of local HEADs or working pubspec changes. Packages in a shared repository are
+filtered by their `git.path`. `feat`, `fix`, and `refactor` Conventional Commit
+subjects become **Features**, **Bug Fixed**, and **Refactor** sections; remaining
+subjects go under **Other Changes**. Merge commits are omitted; ordinary commits
+reachable through merges are included. The range excludes the starting commit
+and includes the ending commit. Commits include their seven-character hashes.
+
+Add optional names and package groups to `.dep-sync/manifest.yaml`:
+
+```yaml
+changelogs:
+  repo-names:
+    wavepay: WP Standalone AAR # exact standalone pubspec name
+    sm: Send Money           # group key
+    tutorial_feature: Tutorial
+  groups:
+    - key: sm
+      name: Send Money
+      includes:
+        - send_money_utils
+        - send_money_mobile_presentation
+        - send_money_web_presentation
+```
+
+Names default to pubspec package names. A group combines its listed packages into
+one section and lists each shared repository commit once. `repo-names[group-key]`
+overrides the group's `name`. Each package can belong to only one group.
+Standalone changes appear first, followed by changed dependency sections.
+
+Dependency refs must be pinned commit hashes when their range changes. Both
+endpoint objects must already exist in local checkouts discoverable through the
+manifest. Missing repositories/objects, ambiguous checkouts, and reversed or
+divergent histories fail before output is written. This command does not fetch,
+clone, check out, run Pub, or run Melos. Added/removed dependencies and repository
+replacements are listed under **Other Changes**, rather than importing their
+entire history. Hosted, SDK, and local path dependencies, transitive Git
+dependencies, and `ignore_packages` entries are not traversed.

@@ -15,7 +15,8 @@ void main() {
 
   test('schema documents all supported fields for YAML hover and completion',
       () {
-    expect(properties.keys, unorderedEquals(['workspace', 'ignore_packages']));
+    expect(properties.keys,
+        unorderedEquals(['workspace', 'ignore_packages', 'changelogs']));
     expect(
         fields.keys,
         unorderedEquals([

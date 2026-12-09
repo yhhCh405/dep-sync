@@ -3,6 +3,8 @@ import 'package:args/command_runner.dart';
 import '../domain/dep_pull_use_case.dart';
 import '../domain/dep_push_use_case.dart';
 import '../domain/options.dart';
+import '../domain/generate_changelogs.dart';
+import 'package:path/path.dart' as p;
 import '../infrastructure/git_client.dart';
 import '../version.dart';
 
@@ -44,7 +46,8 @@ Future<void> runDepSync(List<String> arguments) async {
     ..argParser.addFlag('version',
         abbr: 'v', negatable: false, help: 'Show version information.')
     ..addCommand(_PullCommand())
-    ..addCommand(_PushCommand());
+    ..addCommand(_PushCommand())
+    ..addCommand(_GenerateCommand());
   try {
     final results = runner.parse(arguments);
     if (results.flag('version')) {
@@ -176,3 +179,52 @@ class _PushCommand extends Command<int> {
 /// Recognizes the supported truthy values of `DEP_SYNC_VERBOSE`, ignoring case.
 bool _envVerbose() => const {'1', 'true', 'yes', 'on'}
     .contains((Platform.environment['DEP_SYNC_VERBOSE'] ?? '').toLowerCase());
+
+/// Release-document generation commands.
+class _GenerateCommand extends Command<int> {
+  _GenerateCommand() {
+    addSubcommand(_ChangelogsCommand());
+  }
+  @override
+  String get name => 'generate';
+  @override
+  List<String> get aliases => ['g'];
+  @override
+  String get description => 'Generate release documents from Git history.';
+}
+
+class _ChangelogsCommand extends Command<int> {
+  _ChangelogsCommand() {
+    argParser
+      ..addOption('output',
+          abbr: 'o',
+          defaultsTo: 'CHANGELOG.md',
+          help: 'Output Markdown file, relative to the consumer directory.')
+      ..addOption('cwd',
+          help:
+              'Standalone package directory (defaults to current directory).');
+  }
+  @override
+  String get name => 'changelogs';
+  @override
+  String get description =>
+      'Generate changelogs for <commit-from> <commit-to>, including pinned Git packages.';
+  @override
+  Future<int> run() async {
+    final args = argResults!;
+    if (args.rest.length != 2) {
+      usageException('Expected <commit-from> <commit-to>.');
+    }
+    final cwd = args['cwd'] as String?;
+    final output = args['output'] as String;
+    if (output.trim().isEmpty) usageException('Output path must not be empty.');
+    final content = await GenerateChangelogs()
+        .generate(args.rest[0], args.rest[1], cwd: cwd);
+    final file = File(p.isAbsolute(output)
+        ? output
+        : p.join(cwd ?? Directory.current.path, output));
+    writeChangelog(file, content);
+    stdout.writeln('Generated changelogs: ${file.path}');
+    return 0;
+  }
+}
