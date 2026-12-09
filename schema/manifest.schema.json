@@ -95,6 +95,22 @@
               }
             }
           }
+        },
+        "ignore": {
+          "type": "array",
+          "default": [],
+          "description": "Omit commits whose Conventional Commit type matches one of these case-insensitive patterns. test matches test: and test(scope):; chore* matches chore and chore-prefixed types. * matches zero or more characters. Unprefixed commits remain included. Applies to standalone and package logs.",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_*-]+$"
+          },
+          "examples": [
+            [
+              "test",
+              "chore*"
+            ]
+          ]
         }
       }
     }

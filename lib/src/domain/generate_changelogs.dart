@@ -61,7 +61,8 @@ class GenerateChangelogs {
         end,
         p.equals(root.path, consumer.path)
             ? '.'
-            : p.relative(consumer.path, from: root.path)));
+            : p.relative(consumer.path, from: root.path),
+        ignore: config.ignore));
     final locator = RepositoryLocator(git);
     final index = await locator.index(workspace, manifest);
     const normalizer = GitUrlNormalizer();
@@ -99,7 +100,7 @@ class GenerateChangelogs {
       // A package move may affect either its old or its new directory.
       target.addAll(await _log(
           repository, first, last, b.path.isEmpty ? '.' : b.path,
-          oldPath: a.path.isEmpty ? '.' : a.path));
+          oldPath: a.path.isEmpty ? '.' : a.path, ignore: config.ignore));
     }
     final buffer =
         StringBuffer('## ${start.substring(0, 7)} → ${end.substring(0, 7)}\n');
@@ -149,7 +150,7 @@ class GenerateChangelogs {
 
   Future<List<_Change>> _log(
       Directory repo, String from, String to, String path,
-      {String? oldPath}) async {
+      {String? oldPath, List<String> ignore = const []}) async {
     final result = await git.require(repo, [
       'log',
       '--reverse',
@@ -160,10 +161,20 @@ class GenerateChangelogs {
       path,
       if (oldPath != null && oldPath != path) oldPath
     ]);
+    final patterns = ignore
+        .map((pattern) => RegExp(
+            '^${pattern.split('*').map(RegExp.escape).join('.*')}\$',
+            caseSensitive: false))
+        .toList();
     return result
         .split('\n')
         .where((line) => line.contains('\x00'))
-        .map((line) {
+        .where((line) {
+      final subject = line.substring(line.indexOf('\x00') + 1);
+      final type = RegExp(r'^([a-zA-Z][a-zA-Z0-9_-]*)(?:\([^)]*\))?!?:')
+          .firstMatch(subject)?[1];
+      return type == null || !patterns.any((pattern) => pattern.hasMatch(type));
+    }).map((line) {
       final split = line.indexOf('\x00');
       final subject = line.substring(split + 1);
       final prefix = RegExp(r'^(feat|fix|refactor)(?:\([^)]*\))?!?:\s*(.*)$',

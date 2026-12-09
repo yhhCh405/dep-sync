@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Filter generated standalone and package logs using `changelogs.ignore` commit-type
+  patterns, including scoped types and `*` wildcards.
+
 - Generate standalone and pinned package release notes with `dep-sync generate changelogs`
   (alias `g`), configurable names/groups, and `-o` / `--output` Markdown files.
 

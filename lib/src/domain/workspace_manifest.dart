@@ -31,9 +31,15 @@ class WorkspaceManifest {
 
 /// Display names and explicitly ordered package groups for generated changelogs.
 class ChangelogConfig {
-  const ChangelogConfig({this.repoNames = const {}, this.groups = const []});
+  const ChangelogConfig(
+      {this.repoNames = const {},
+      this.groups = const [],
+      this.ignore = const []});
   final Map<String, String> repoNames;
   final List<ChangelogGroup> groups;
+
+  /// Case-insensitive commit-type patterns; * matches any characters.
+  final List<String> ignore;
 }
 
 /// Packages whose changes should share one section.

@@ -429,6 +429,9 @@ Add optional names and package groups to `.dep-sync/manifest.yaml`:
 
 ```yaml
 changelogs:
+  ignore:
+    - test     # test: and test(scope):
+    - "chore*" # chore:, chore(scope):, chore-ci:, etc.
   repo-names:
     wavepay: WP Standalone AAR # exact standalone pubspec name
     sm: Send Money           # group key
@@ -455,3 +458,10 @@ clone, check out, run Pub, or run Melos. Added/removed dependencies and reposito
 replacements are listed under **Other Changes**, rather than importing their
 entire history. Hosted, SDK, and local path dependencies, transitive Git
 dependencies, and `ignore_packages` entries are not traversed.
+
+`changelogs.ignore` filters Conventional Commit **types**, case-insensitively,
+for both standalone and package logs. Exact `test` also matches scoped or breaking
+forms such as `test(unit):` and `test!:`. `*` matches zero or more characters;
+`chore*` matches `chore`, `chore-ci`, and similar types. Quote patterns beginning
+with `*` in YAML. Patterns match the entire type, so `test` does not match
+`testimony`. Commits without a Conventional Commit prefix remain included.

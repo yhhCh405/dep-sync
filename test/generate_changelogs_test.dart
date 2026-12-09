@@ -13,7 +13,7 @@ void main() {
   setUp(() => f = Fixture());
   tearDown(() => f.dispose());
 
-  Future<(String, String)> history() async {
+  Future<(String, String)> history({bool noisy = false}) async {
     final repo = await f.remote('send-money',
         packageName: 'send_money_utils', packagePath: 'utils');
     File(p.join(repo.path, 'mobile', 'pubspec.yaml'))
@@ -33,10 +33,34 @@ void main() {
     await f.commit(repo, 'fix: Unrelated repository change');
     File(p.join(repo.path, 'utils', 'note.dart')).writeAsStringSync('// fixed');
     await f.commit(repo, 'fix: Correct note text');
+    if (noisy) {
+      for (final subject in [
+        'test: Package tests',
+        'test(unit): Scoped tests',
+        'chore-ci!: Package CI',
+        'chore: Package cleanup',
+        'testimony: Keep exact nonmatch',
+        'Update package docs'
+      ]) {
+        File(p.join(repo.path, 'utils', 'note.dart'))
+            .writeAsStringSync(subject);
+        await f.commit(repo, subject);
+      }
+    }
     final last = await f.head(repo);
     f.pubspec(
         'dependencies:\n${f.dependency('send_money_utils', repo, ref: last, path: 'utils')}${f.dependency('send_money_mobile', repo, ref: last, path: 'mobile')}');
     await f.commit(f.consumer, 'refactor: Refactored workspace');
+    if (noisy) {
+      for (final subject in [
+        'TEST(ui)!: App tests',
+        'chore-release: App release',
+        'Update app docs'
+      ]) {
+        File(p.join(f.consumer.path, 'notes.txt')).writeAsStringSync(subject);
+        await f.commit(f.consumer, subject);
+      }
+    }
     final end = await f.head(f.consumer);
     await f.clone(repo);
     f.manifest('''workspace: {}
@@ -92,6 +116,41 @@ changelogs:
     expect(File(p.join(f.consumer.path, 'CHANGELOG.md')).existsSync(), false);
   });
 
+  test('ignore patterns filter types in both app and package logs', () async {
+    final (start, end) = await history(noisy: true);
+    final manifest =
+        File(p.join(f.workspace.path, '.dep-sync', 'manifest.yaml'));
+    manifest.writeAsStringSync(manifest.readAsStringSync().replaceFirst(
+        'changelogs:', 'changelogs:\n  ignore: [test, "chore*"]'));
+    final result =
+        await GenerateChangelogs().generate(start, end, cwd: f.consumer.path);
+    for (final omitted in [
+      'Package tests',
+      'Scoped tests',
+      'Package CI',
+      'Package cleanup',
+      'App tests',
+      'App release'
+    ]) {
+      expect(result, isNot(contains(omitted)));
+    }
+    for (final kept in [
+      'Keep exact nonmatch',
+      'Update package docs',
+      'Update app docs',
+      'Add note UI',
+      'Correct note text'
+    ]) {
+      expect(result, contains(kept));
+    }
+    manifest.writeAsStringSync(
+        manifest.readAsStringSync().replaceFirst('[test, "chore*"]', '["*"]'));
+    final allTypes =
+        await GenerateChangelogs().generate(start, end, cwd: f.consumer.path);
+    expect(allTypes, isNot(contains('Add note UI')));
+    expect(allTypes, contains('Update package docs'));
+  });
+
   test('rejects reversed standalone range', () async {
     final (start, end) = await history();
     await expectLater(
@@ -113,6 +172,10 @@ changelogs:
 
   test('manifest rejects overlapping groups and unknown changelog options', () {
     const parser = ManifestRepository();
+    for (final value in ['test', '[1]', '["test("]', '[""]']) {
+      expect(() => parser.parse('changelogs: {ignore: $value}'),
+          throwsFormatException);
+    }
     expect(() => parser.parse('changelogs: {unknown: true}'),
         throwsFormatException);
     expect(() => parser.parse('''changelogs:

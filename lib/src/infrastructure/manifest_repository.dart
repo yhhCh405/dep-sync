@@ -79,7 +79,16 @@ class ManifestRepository {
   ChangelogConfig _changelogs(Object? value) {
     if (value == null) return const ChangelogConfig();
     if (value is! Map) throw FormatException('changelogs must be a map.');
-    _keys(value, {'repo-names', 'groups'}, 'changelogs');
+    _keys(value, {'repo-names', 'groups', 'ignore'}, 'changelogs');
+    final ignore = value.containsKey('ignore')
+        ? _strings(value['ignore'], 'changelogs.ignore')
+        : <String>[];
+    for (final pattern in ignore) {
+      if (!RegExp(r'^[a-zA-Z0-9_*-]+$').hasMatch(pattern)) {
+        throw FormatException(
+            'changelogs.ignore uses commit types with optional * wildcards: $pattern');
+      }
+    }
     final names = value['repo-names'] ?? {};
     if (names is! Map ||
         names.entries.any((e) =>
@@ -122,7 +131,9 @@ class ManifestRepository {
       parsed.add(ChangelogGroup(key: key, name: name, includes: includes));
     }
     return ChangelogConfig(
-        repoNames: names.cast<String, String>(), groups: parsed);
+        repoNames: names.cast<String, String>(),
+        groups: parsed,
+        ignore: ignore);
   }
 
   /// Rejects unsupported keys so configuration mistakes cannot silently take effect.
