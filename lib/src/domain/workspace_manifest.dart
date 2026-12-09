@@ -36,7 +36,8 @@ class ChangelogConfig {
       this.groups = const [],
       this.ignore = const [],
       this.ignorePaths = const [],
-      this.prefixes = defaultChangelogPrefixes});
+      this.prefixes = defaultChangelogPrefixes,
+      this.tagTrimPrefixes = const []});
   final Map<String, String> repoNames;
   final List<ChangelogGroup> groups;
 
@@ -48,6 +49,9 @@ class ChangelogConfig {
 
   /// Commit types mapped to section titles.
   final Map<String, String> prefixes;
+
+  /// Leading tag-name glob patterns removed for display only.
+  final List<String> tagTrimPrefixes;
 }
 
 /// Packages whose changes should share one section.

@@ -49,6 +49,9 @@ workspace:
 ignore_packages: []
 
 changelogs:
+  tags:
+    trim-prefix: ["wp/*/"]
+
   repo-names:
     wavepay: WP Standalone AAR
     core: Core Packages
@@ -161,6 +164,32 @@ dep-sync g changelogs <commit-from> <commit-to>
 New ranges are prepended to an existing output. Duplicate ranges fail unless
 `--overwrite` is supplied. Regenerate with `--overwrite` after changing naming,
 filters, prefixes, or grouping. These settings do not retroactively alter files.
+
+### Tag headings and prefix trimming
+
+Pass exact standalone Git tags, including any namespace:
+
+```sh
+dep-gen changelogs wp/android/2.1.3-rc.2 wp/android/2.2.0-rc.13 -o prechangelogs.md --overwrite
+```
+
+The example manifest's `tags.trim-prefix: ["wp/*/"]` produces
+`## 2.1.3-rc.2 → 2.2.0-rc.13`. Without trimming, full tag names appear.
+Lightweight and annotated tags are supported, including explicit `refs/tags/`
+arguments. Hash inputs and other revisions such as `HEAD~1` still display short
+hashes; the generator does not guess a tag for a hash.
+
+Trim patterns match only the beginning of the tag. The first matching pattern
+wins, `*` matches within one slash-separated component, and every pattern must
+end in `/`. `**` is not supported. Trimming never removes the complete tag;
+unmatched tags retain their names. These are display rules only: passing
+`2.1.3-rc.2` cannot select a tag actually named `wp/android/2.1.3-rc.2`.
+
+Generated entries contain an invisible HTML comment identifying the full commit
+range. Duplicate detection and `--overwrite` use it when labels change, and can
+also replace older entries identified by short-hash headings. Preserve this
+comment when manually editing notes. Older tag headings without a marker cannot
+be reliably matched after their labels change.
 
 ### How package commit ranges are found
 

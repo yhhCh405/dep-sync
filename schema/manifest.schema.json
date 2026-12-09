@@ -152,6 +152,27 @@
               "update": "Updates"
             }
           ]
+        },
+        "tags": {
+          "type": "object",
+          "description": "Display exact Git tag arguments as release headings. Commit hashes and other revisions retain short hash headings. These options do not change Git ref resolution.",
+          "additionalProperties": false,
+          "properties": {
+            "trim-prefix": {
+              "type": "array",
+              "default": [],
+              "description": "Ordered leading tag prefixes to remove from display. First matching pattern wins. * matches within one slash-separated component; patterns must end in /. ** is unsupported. Nonmatching tags retain their full names.",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "examples": [
+                [
+                  "wp/*/"
+                ]
+              ]
+            }
+          }
         }
       }
     }

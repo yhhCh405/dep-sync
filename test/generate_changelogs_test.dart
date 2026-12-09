@@ -249,6 +249,56 @@ changelogs:
     expect('#### Enhancements'.allMatches(money), hasLength(1));
   });
 
+  test('tag headings support namespaces, trimming and annotated tags',
+      () async {
+    final (start, end) = await history();
+    await git(f.consumer, ['tag', 'wp/android/2.1.3-rc.2', start]);
+    await git(f.consumer, [
+      '-c',
+      'user.name=Test',
+      '-c',
+      'user.email=test@example.com',
+      'tag',
+      '-a',
+      'wp/android/2.2.0-rc.13',
+      end,
+      '-m',
+      'Release'
+    ]);
+    final generator = GenerateChangelogs();
+    final full = await generator.generate(
+        'wp/android/2.1.3-rc.2', 'wp/android/2.2.0-rc.13',
+        cwd: f.consumer.path);
+    expect(full,
+        startsWith('## wp/android/2.1.3-rc.2 → wp/android/2.2.0-rc.13\n'));
+    final manifest =
+        File(p.join(f.workspace.path, '.dep-sync', 'manifest.yaml'));
+    manifest.writeAsStringSync(manifest.readAsStringSync().replaceFirst(
+        'changelogs:', 'changelogs:\n  tags:\n    trim-prefix: ["wp/*/"]'));
+    final trimmed = await generator.generate(
+        'refs/tags/wp/android/2.1.3-rc.2', 'wp/android/2.2.0-rc.13',
+        cwd: f.consumer.path);
+    expect(trimmed, startsWith('## 2.1.3-rc.2 → 2.2.0-rc.13\n'));
+    final hashed = await generator.generate(start, end, cwd: f.consumer.path);
+    expect(hashed,
+        startsWith('## ${start.substring(0, 7)} → ${end.substring(0, 7)}\n'));
+    final output = File(p.join(f.consumer.path, 'preview.md'));
+    writeChangelog(output, hashed);
+    expect(() => writeChangelog(output, trimmed), throwsStateError);
+    writeChangelog(output, trimmed, overwrite: true);
+    expect(output.readAsStringSync(), trimmed);
+    // Recognize pre-tag-heading output too, without a stable range marker.
+    output.writeAsStringSync(
+        hashed.replaceAll(RegExp(r'\n<!-- dep-sync-range: .* -->\n'), ''));
+    writeChangelog(output, trimmed, overwrite: true);
+    expect(output.readAsStringSync(), trimmed);
+    await git(f.consumer, ['tag', '2.1.3-rc.2', start]);
+    await git(f.consumer, ['tag', '2.2.0-rc.13', end]);
+    final plain = await generator.generate('2.1.3-rc.2', '2.2.0-rc.13',
+        cwd: f.consumer.path);
+    expect(plain, startsWith('## 2.1.3-rc.2 → 2.2.0-rc.13\n'));
+  });
+
   test('rejects reversed standalone range', () async {
     final (start, end) = await history();
     await expectLater(
@@ -286,6 +336,15 @@ changelogs:
 
   test('manifest rejects overlapping groups and unknown changelog options', () {
     const parser = ManifestRepository();
+    for (final tags in [
+      '[]',
+      '{unknown: []}',
+      '{trim-prefix: ["wp/**/"]}',
+      '{trim-prefix: [wp]}'
+    ]) {
+      expect(() => parser.parse('changelogs: {tags: $tags}'),
+          throwsFormatException);
+    }
     for (final prefixes in ['{Fix: Bugs}', '{fix: 1}', '{fix: ""}']) {
       expect(() => parser.parse('changelogs: {prefixes: $prefixes}'),
           throwsFormatException);

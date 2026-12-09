@@ -108,8 +108,11 @@ class GenerateChangelogs {
           ignorePaths: config.ignorePaths,
           prefixes: config.prefixes));
     }
+    final fromLabel = await _label(root, from, start, config.tagTrimPrefixes);
+    final toLabel = await _label(root, to, end, config.tagTrimPrefixes);
     final buffer =
-        StringBuffer('## ${start.substring(0, 7)} → ${end.substring(0, 7)}\n');
+        StringBuffer('## ${_escape(fromLabel)} → ${_escape(toLabel)}\n'
+            '\n<!-- dep-sync-range: $start..$end -->\n');
     var firstSection = true;
     for (final entry
         in sections.values.where((entry) => entry.changes.isNotEmpty)) {
@@ -131,6 +134,29 @@ class GenerateChangelogs {
       buffer.writeln('\nNo changes.');
     }
     return buffer.toString();
+  }
+
+  Future<String> _label(Directory repo, String input, String hash,
+      List<String> trimPrefixes) async {
+    final tag = input.startsWith('refs/tags/') ? input.substring(10) : input;
+    final result = await git.run(repo, [
+      'rev-parse',
+      '--verify',
+      '--end-of-options',
+      'refs/tags/$tag^{commit}'
+    ]);
+    if (!result.succeeded || result.stdout.trim() != hash) {
+      return hash.substring(0, 7);
+    }
+    for (final pattern in trimPrefixes) {
+      final expression =
+          RegExp('^${pattern.split('*').map(RegExp.escape).join('[^/]*')}');
+      final match = expression.firstMatch(tag);
+      if (match != null && match.end < tag.length) {
+        return tag.substring(match.end);
+      }
+    }
+    return tag;
   }
 
   Future<String> _commit(Directory repo, String value) async {
@@ -232,8 +258,25 @@ void writeChangelog(File file, String content, {bool overwrite = false}) {
   }
   final existing = file.existsSync() ? file.readAsStringSync() : '';
   final heading = content.split('\n').first;
-  final entry = RegExp('^${RegExp.escape(heading)}\\r?\$', multiLine: true)
+  final marker = RegExp(
+          r'^<!-- dep-sync-range: ([0-9a-f]+)\.\.([0-9a-f]+) -->$',
+          multiLine: true)
+      .firstMatch(content);
+  var entry = RegExp('^${RegExp.escape(heading)}\\r?\$', multiLine: true)
       .firstMatch(existing);
+  if (marker != null) {
+    final existingMarker = existing.indexOf(marker[0]!);
+    if (existingMarker >= 0) {
+      final headings = RegExp(r'^##[ \t]+[^\r\n]*', multiLine: true)
+          .allMatches(existing.substring(0, existingMarker));
+      if (headings.isNotEmpty) entry = headings.last;
+    } else if (entry == null) {
+      final oldHeading =
+          '## ${marker[1]!.substring(0, 7)} → ${marker[2]!.substring(0, 7)}';
+      entry = RegExp('^${RegExp.escape(oldHeading)}\\r?\$', multiLine: true)
+          .firstMatch(existing);
+    }
+  }
   String updated;
   if (entry != null) {
     if (!overwrite) {

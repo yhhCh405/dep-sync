@@ -79,7 +79,22 @@ class ManifestRepository {
   ChangelogConfig _changelogs(Object? value) {
     if (value == null) return const ChangelogConfig();
     if (value is! Map) throw FormatException('changelogs must be a map.');
-    _keys(value, {'repo-names', 'groups', 'ignore', 'prefixes'}, 'changelogs');
+    _keys(value, {'repo-names', 'groups', 'ignore', 'prefixes', 'tags'},
+        'changelogs');
+    final tags = value.containsKey('tags') ? value['tags'] : <String, Object>{};
+    if (tags is! Map) throw FormatException('changelogs.tags must be a map.');
+    _keys(tags, {'trim-prefix'}, 'changelogs.tags');
+    final trimPrefixes = tags.containsKey('trim-prefix')
+        ? _strings(tags['trim-prefix'], 'changelogs.tags.trim-prefix')
+        : <String>[];
+    for (final pattern in trimPrefixes) {
+      if (!pattern.endsWith('/') ||
+          pattern.contains('**') ||
+          RegExp(r'[\\\x00-\x1f]').hasMatch(pattern)) {
+        throw FormatException(
+            'changelogs.tags.trim-prefix patterns must end in /; * matches within one path component, and ** is not supported.');
+      }
+    }
     final ignored =
         value.containsKey('ignore') ? value['ignore'] : <String, Object>{};
     if (ignored is! Map) {
@@ -167,7 +182,8 @@ class ManifestRepository {
         groups: parsed,
         ignore: ignore,
         ignorePaths: ignorePaths,
-        prefixes: prefixes);
+        prefixes: prefixes,
+        tagTrimPrefixes: trimPrefixes);
   }
 
   /// Rejects unsupported keys so configuration mistakes cannot silently take effect.

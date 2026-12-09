@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Display Git tag release headings with configurable `changelogs.tags.trim-prefix` patterns
+  and stable commit-range identity when overwriting notes.
+
 - Customize commit-prefix section titles with `changelogs.prefixes`, including shared headings.
 
 - Add `dep-gen changelogs` as the short generation executable.

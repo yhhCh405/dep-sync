@@ -435,6 +435,8 @@ Add optional names and package groups to `.dep-sync/manifest.yaml`:
 
 ```yaml
 changelogs:
+  tags:
+    trim-prefix: ["wp/*/"]
   prefixes:
     add: Features
     update: Updates
@@ -498,3 +500,19 @@ extend or override them. For example, `add: Features` combines `add :` and `feat
 commits under Features, while `fix: Corrections` renames Bug Fixed. Config keys
 must be lowercase; commit matching is case-insensitive. Ignore-commit filters
 still match the original commit type, independently of its display title.
+
+Exact tag arguments appear in the release heading. For example:
+
+```sh
+dep-gen changelogs wp/android/2.1.3-rc.2 wp/android/2.2.0-rc.13 -o prechangelogs.md --overwrite
+```
+
+With `changelogs.tags.trim-prefix: ["wp/*/"]`, the heading is
+`## 2.1.3-rc.2 → 2.2.0-rc.13`. Pass full Git tag names; trimming only changes
+presentation and does not make short version aliases resolvable. Plain version
+tags also work when those are their actual names. Hashes and non-tag revisions
+continue to display short hashes. Both lightweight and annotated tags work.
+Patterns are matched from the start, in order; `*` matches within one path
+component, and patterns must end in `/`. `**` is not supported here. Unmatched
+tags retain their full names. A hidden commit-range marker allows `--overwrite`
+to replace the same range even after changing its displayed tag labels.
