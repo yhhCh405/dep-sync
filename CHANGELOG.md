@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
 - Display Git tag release headings with configurable `changelogs.tags.trim-prefix` patterns
   and stable commit-range identity when overwriting notes.
