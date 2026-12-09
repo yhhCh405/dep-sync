@@ -97,35 +97,42 @@
           }
         },
         "ignore": {
-          "type": "array",
-          "default": [],
-          "description": "Omit commits whose Conventional Commit type matches one of these case-insensitive patterns. test matches test: and test(scope):; chore* matches chore and chore-prefixed types. * matches zero or more characters. Unprefixed commits remain included. Applies to standalone and package logs.",
-          "items": {
-            "type": "string",
-            "minLength": 1,
-            "pattern": "^[a-zA-Z0-9_*-]+$"
-          },
-          "examples": [
-            [
-              "test",
-              "chore*"
-            ]
-          ]
-        },
-        "ignore-paths": {
-          "type": "array",
-          "default": [],
-          "description": "Exclude changed files using case-sensitive Git glob patterns relative to each package (or standalone) root. A commit appears only if it changes a non-ignored file in that package. * matches within a path component; ** matches nested directories. Defaults to no exclusions.",
-          "items": {
-            "$ref": "#/definitions/relativePath"
-          },
-          "examples": [
-            [
-              ".flutter-plugins-dependencies",
-              ".fvm/**",
-              "**/*.g.dart"
-            ]
-          ]
+          "type": "object",
+          "description": "Omit changelog entries by commit type or changed file path. These filters apply to both standalone and package sections.",
+          "additionalProperties": false,
+          "properties": {
+            "commits": {
+              "type": "array",
+              "default": [],
+              "description": "Omit commits whose Conventional Commit type matches one of these case-insensitive patterns. test matches test: and test(scope):; chore* matches chore and chore-prefixed types. * matches zero or more characters. Unprefixed commits remain included. Applies to standalone and package logs.",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[a-zA-Z0-9_*-]+$"
+              },
+              "examples": [
+                [
+                  "test",
+                  "chore*"
+                ]
+              ]
+            },
+            "files": {
+              "type": "array",
+              "default": [],
+              "description": "Exclude changed files using case-sensitive Git glob patterns relative to each package (or standalone) root. A commit appears only if it changes a non-ignored file in that package. * matches within a path component; ** matches nested directories. Defaults to no exclusions.",
+              "items": {
+                "$ref": "#/definitions/relativePath"
+              },
+              "examples": [
+                [
+                  ".flutter-plugins-dependencies",
+                  ".fvm/**",
+                  "**/*.g.dart"
+                ]
+              ]
+            }
+          }
         }
       }
     }

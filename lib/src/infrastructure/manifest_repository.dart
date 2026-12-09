@@ -79,19 +79,25 @@ class ManifestRepository {
   ChangelogConfig _changelogs(Object? value) {
     if (value == null) return const ChangelogConfig();
     if (value is! Map) throw FormatException('changelogs must be a map.');
-    _keys(value, {'repo-names', 'groups', 'ignore', 'ignore-paths'},
-        'changelogs');
-    final ignore = value.containsKey('ignore')
-        ? _strings(value['ignore'], 'changelogs.ignore')
+    _keys(value, {'repo-names', 'groups', 'ignore'}, 'changelogs');
+    final ignored =
+        value.containsKey('ignore') ? value['ignore'] : <String, Object>{};
+    if (ignored is! Map) {
+      throw FormatException(
+          'changelogs.ignore must be a map with commits and files lists.');
+    }
+    _keys(ignored, {'commits', 'files'}, 'changelogs.ignore');
+    final ignore = ignored.containsKey('commits')
+        ? _strings(ignored['commits'], 'changelogs.ignore.commits')
         : <String>[];
     for (final pattern in ignore) {
       if (!RegExp(r'^[a-zA-Z0-9_*-]+$').hasMatch(pattern)) {
         throw FormatException(
-            'changelogs.ignore uses commit types with optional * wildcards: $pattern');
+            'changelogs.ignore.commits uses commit types with optional * wildcards: $pattern');
       }
     }
-    final ignorePaths = value.containsKey('ignore-paths')
-        ? _strings(value['ignore-paths'], 'changelogs.ignore-paths')
+    final ignorePaths = ignored.containsKey('files')
+        ? _strings(ignored['files'], 'changelogs.ignore.files')
         : <String>[];
     for (final pattern in ignorePaths) {
       validateRelativePath(pattern);

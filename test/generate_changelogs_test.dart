@@ -136,7 +136,8 @@ changelogs:
     final manifest =
         File(p.join(f.workspace.path, '.dep-sync', 'manifest.yaml'));
     manifest.writeAsStringSync(manifest.readAsStringSync().replaceFirst(
-        'changelogs:', 'changelogs:\n  ignore: [test, "chore*"]'));
+        'changelogs:',
+        'changelogs:\n  ignore:\n    commits: [test, "chore*"]'));
     final result =
         await GenerateChangelogs().generate(start, end, cwd: f.consumer.path);
     for (final omitted in [
@@ -175,6 +176,11 @@ changelogs:
     File(p.join(remote.path, 'mobile', '.fvm', 'config.json'))
       ..parent.createSync(recursive: true)
       ..writeAsStringSync('{}');
+    for (final path in ['root.g.dart', 'lib/nested/model.g.dart']) {
+      File(p.join(remote.path, 'mobile', path))
+        ..parent.createSync(recursive: true)
+        ..writeAsStringSync('// generated');
+    }
     File(p.join(remote.path, 'utils', 'note.dart'))
         .writeAsStringSync('// real feature');
     await f.commit(remote, 'feat: Mixed feature and generated metadata');
@@ -191,7 +197,7 @@ changelogs:
         .generate(previous, end, cwd: f.consumer.path);
     expect(unfiltered, contains('### send\\_money\\_mobile'));
     f.manifest(
-        'workspace: {}\nchangelogs:\n  ignore-paths: [.flutter-plugins-dependencies, ".fvm/**"]\n');
+        'workspace: {}\nchangelogs:\n  ignore:\n    files: [.flutter-plugins-dependencies, ".fvm/**", "**/*.g.dart"]\n');
     final filtered = await GenerateChangelogs()
         .generate(previous, end, cwd: f.consumer.path);
     expect(filtered, isNot(contains('### send\\_money\\_mobile')));
@@ -243,8 +249,14 @@ changelogs:
 
   test('manifest rejects overlapping groups and unknown changelog options', () {
     const parser = ManifestRepository();
+    expect(() => parser.parse('changelogs: {ignore: [test]}'),
+        throwsFormatException);
+    expect(() => parser.parse('changelogs: {ignore: {unknown: []}}'),
+        throwsFormatException);
+    expect(() => parser.parse('changelogs: {ignore: {files: ["../outside"]}}'),
+        throwsFormatException);
     for (final value in ['test', '[1]', '["test("]', '[""]']) {
-      expect(() => parser.parse('changelogs: {ignore: $value}'),
+      expect(() => parser.parse('changelogs: {ignore: {commits: $value}}'),
           throwsFormatException);
     }
     expect(() => parser.parse('changelogs: {unknown: true}'),

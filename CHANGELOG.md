@@ -2,9 +2,9 @@
 
 ## Unreleased
 
-- Exclude metadata-only package changes through package-relative `changelogs.ignore-paths` globs.
+- Exclude metadata-only package changes through package-relative `changelogs.ignore.files` globs.
 
-- Filter generated standalone and package logs using `changelogs.ignore` commit-type
+- Filter generated standalone and package logs using `changelogs.ignore.commits` commit-type
   patterns, including scoped types and `*` wildcards.
 
 - Generate standalone and pinned package release notes with `dep-sync generate changelogs`

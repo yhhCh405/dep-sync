@@ -430,12 +430,13 @@ Add optional names and package groups to `.dep-sync/manifest.yaml`:
 
 ```yaml
 changelogs:
-  ignore-paths:
-    - .flutter-plugins-dependencies
-    - ".fvm/**"
   ignore:
-    - test     # test: and test(scope):
-    - "chore*" # chore:, chore(scope):, chore-ci:, etc.
+    commits:
+      - test     # test: and test(scope):
+      - "chore*" # chore:, chore(scope):, chore-ci:, etc.
+    files:
+      - .flutter-plugins-dependencies
+      - ".fvm/**"
   repo-names:
     wavepay: WP Standalone AAR # exact standalone pubspec name
     sm: Send Money           # group key
@@ -463,14 +464,14 @@ replacements are listed under **Other Changes**, rather than importing their
 entire history. Hosted, SDK, and local path dependencies, transitive Git
 dependencies, and `ignore_packages` entries are not traversed.
 
-`changelogs.ignore` filters Conventional Commit **types**, case-insensitively,
+`changelogs.ignore.commits` filters Conventional Commit **types**, case-insensitively,
 for both standalone and package logs. Exact `test` also matches scoped or breaking
 forms such as `test(unit):` and `test!:`. `*` matches zero or more characters;
 `chore*` matches `chore`, `chore-ci`, and similar types. Quote patterns beginning
 with `*` in YAML. Patterns match the entire type, so `test` does not match
 `testimony`. Commits without a Conventional Commit prefix remain included.
 
-`changelogs.ignore-paths` excludes files relative to **each package root**, and
+`changelogs.ignore.files` excludes files relative to **each package root**, and
 relative to the standalone root for app commits. For example,
 `.flutter-plugins-dependencies` omits that root metadata file, `.fvm/**` excludes
 an FVM directory, and `**/*.g.dart` excludes generated Dart files at any depth.
