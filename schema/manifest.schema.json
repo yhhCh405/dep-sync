@@ -111,6 +111,21 @@
               "chore*"
             ]
           ]
+        },
+        "ignore-paths": {
+          "type": "array",
+          "default": [],
+          "description": "Exclude changed files using case-sensitive Git glob patterns relative to each package (or standalone) root. A commit appears only if it changes a non-ignored file in that package. * matches within a path component; ** matches nested directories. Defaults to no exclusions.",
+          "items": {
+            "$ref": "#/definitions/relativePath"
+          },
+          "examples": [
+            [
+              ".flutter-plugins-dependencies",
+              ".fvm/**",
+              "**/*.g.dart"
+            ]
+          ]
         }
       }
     }

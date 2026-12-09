@@ -166,6 +166,46 @@ changelogs:
     expect(allTypes, contains('Update package docs'));
   });
 
+  test('ignored paths exclude metadata-only packages but retain real changes',
+      () async {
+    final (_, previous) = await history();
+    final remote = Directory(p.join(f.root.path, 'remotes', 'send-money.git'));
+    File(p.join(remote.path, 'mobile', '.flutter-plugins-dependencies'))
+        .writeAsStringSync('generated');
+    File(p.join(remote.path, 'mobile', '.fvm', 'config.json'))
+      ..parent.createSync(recursive: true)
+      ..writeAsStringSync('{}');
+    File(p.join(remote.path, 'utils', 'note.dart'))
+        .writeAsStringSync('// real feature');
+    await f.commit(remote, 'feat: Mixed feature and generated metadata');
+    final hash = await f.head(remote);
+    await git(f.clonePath('send-money'), ['fetch', 'origin']);
+    f.pubspec(
+        'dependencies:\n${f.dependency('send_money_utils', remote, ref: hash, path: 'utils')}${f.dependency('send_money_mobile', remote, ref: hash, path: 'mobile')}');
+    File(p.join(f.consumer.path, '.flutter-plugins-dependencies'))
+        .writeAsStringSync('generated');
+    await f.commit(f.consumer, 'chore: Pin mixed feature');
+    final end = await f.head(f.consumer);
+    f.manifest('workspace: {}\n');
+    final unfiltered = await GenerateChangelogs()
+        .generate(previous, end, cwd: f.consumer.path);
+    expect(unfiltered, contains('### send\\_money\\_mobile'));
+    f.manifest(
+        'workspace: {}\nchangelogs:\n  ignore-paths: [.flutter-plugins-dependencies, ".fvm/**"]\n');
+    final filtered = await GenerateChangelogs()
+        .generate(previous, end, cwd: f.consumer.path);
+    expect(filtered, isNot(contains('### send\\_money\\_mobile')));
+    expect(filtered, contains('### send\\_money\\_utils'));
+    expect(filtered, contains('Mixed feature and generated metadata'));
+    File(p.join(f.consumer.path, '.flutter-plugins-dependencies'))
+        .writeAsStringSync('updated');
+    await f.commit(f.consumer, 'feat: Metadata only');
+    final metadataEnd = await f.head(f.consumer);
+    final metadata = await GenerateChangelogs()
+        .generate(end, metadataEnd, cwd: f.consumer.path);
+    expect(metadata, contains('No changes.'));
+  });
+
   test('rejects reversed standalone range', () async {
     final (start, end) = await history();
     await expectLater(

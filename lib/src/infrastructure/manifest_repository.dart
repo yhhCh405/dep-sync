@@ -79,7 +79,8 @@ class ManifestRepository {
   ChangelogConfig _changelogs(Object? value) {
     if (value == null) return const ChangelogConfig();
     if (value is! Map) throw FormatException('changelogs must be a map.');
-    _keys(value, {'repo-names', 'groups', 'ignore'}, 'changelogs');
+    _keys(value, {'repo-names', 'groups', 'ignore', 'ignore-paths'},
+        'changelogs');
     final ignore = value.containsKey('ignore')
         ? _strings(value['ignore'], 'changelogs.ignore')
         : <String>[];
@@ -87,6 +88,16 @@ class ManifestRepository {
       if (!RegExp(r'^[a-zA-Z0-9_*-]+$').hasMatch(pattern)) {
         throw FormatException(
             'changelogs.ignore uses commit types with optional * wildcards: $pattern');
+      }
+    }
+    final ignorePaths = value.containsKey('ignore-paths')
+        ? _strings(value['ignore-paths'], 'changelogs.ignore-paths')
+        : <String>[];
+    for (final pattern in ignorePaths) {
+      validateRelativePath(pattern);
+      if (pattern.endsWith('/')) {
+        throw FormatException(
+            'Use a glob such as dir/** to ignore a directory: $pattern');
       }
     }
     final names = value['repo-names'] ?? {};
@@ -133,7 +144,8 @@ class ManifestRepository {
     return ChangelogConfig(
         repoNames: names.cast<String, String>(),
         groups: parsed,
-        ignore: ignore);
+        ignore: ignore,
+        ignorePaths: ignorePaths);
   }
 
   /// Rejects unsupported keys so configuration mistakes cannot silently take effect.

@@ -62,7 +62,8 @@ class GenerateChangelogs {
         p.equals(root.path, consumer.path)
             ? '.'
             : p.relative(consumer.path, from: root.path),
-        ignore: config.ignore));
+        ignore: config.ignore,
+        ignorePaths: config.ignorePaths));
     final locator = RepositoryLocator(git);
     final index = await locator.index(workspace, manifest);
     const normalizer = GitUrlNormalizer();
@@ -100,7 +101,9 @@ class GenerateChangelogs {
       // A package move may affect either its old or its new directory.
       target.addAll(await _log(
           repository, first, last, b.path.isEmpty ? '.' : b.path,
-          oldPath: a.path.isEmpty ? '.' : a.path, ignore: config.ignore));
+          oldPath: a.path.isEmpty ? '.' : a.path,
+          ignore: config.ignore,
+          ignorePaths: config.ignorePaths));
     }
     final buffer =
         StringBuffer('## ${start.substring(0, 7)} → ${end.substring(0, 7)}\n');
@@ -153,7 +156,9 @@ class GenerateChangelogs {
 
   Future<List<_Change>> _log(
       Directory repo, String from, String to, String path,
-      {String? oldPath, List<String> ignore = const []}) async {
+      {String? oldPath,
+      List<String> ignore = const [],
+      List<String> ignorePaths = const []}) async {
     final result = await git.require(repo, [
       'log',
       '--reverse',
@@ -162,7 +167,10 @@ class GenerateChangelogs {
       '$from..$to',
       '--',
       path,
-      if (oldPath != null && oldPath != path) oldPath
+      if (oldPath != null && oldPath != path) oldPath,
+      for (final base in {path, if (oldPath != null) oldPath})
+        for (final pattern in ignorePaths)
+          ':(glob,exclude)${p.posix.join(base.replaceAll('\\', '/'), pattern)}',
     ]);
     final patterns = ignore
         .map((pattern) => RegExp(

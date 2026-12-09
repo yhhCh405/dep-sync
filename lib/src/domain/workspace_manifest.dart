@@ -34,12 +34,16 @@ class ChangelogConfig {
   const ChangelogConfig(
       {this.repoNames = const {},
       this.groups = const [],
-      this.ignore = const []});
+      this.ignore = const [],
+      this.ignorePaths = const []});
   final Map<String, String> repoNames;
   final List<ChangelogGroup> groups;
 
   /// Case-insensitive commit-type patterns; * matches any characters.
   final List<String> ignore;
+
+  /// Package-relative Git glob patterns excluded from changelog history.
+  final List<String> ignorePaths;
 }
 
 /// Packages whose changes should share one section.

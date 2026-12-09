@@ -430,6 +430,9 @@ Add optional names and package groups to `.dep-sync/manifest.yaml`:
 
 ```yaml
 changelogs:
+  ignore-paths:
+    - .flutter-plugins-dependencies
+    - ".fvm/**"
   ignore:
     - test     # test: and test(scope):
     - "chore*" # chore:, chore(scope):, chore-ci:, etc.
@@ -466,3 +469,12 @@ forms such as `test(unit):` and `test!:`. `*` matches zero or more characters;
 `chore*` matches `chore`, `chore-ci`, and similar types. Quote patterns beginning
 with `*` in YAML. Patterns match the entire type, so `test` does not match
 `testimony`. Commits without a Conventional Commit prefix remain included.
+
+`changelogs.ignore-paths` excludes files relative to **each package root**, and
+relative to the standalone root for app commits. For example,
+`.flutter-plugins-dependencies` omits that root metadata file, `.fvm/**` excludes
+an FVM directory, and `**/*.g.dart` excludes generated Dart files at any depth.
+Patterns use case-sensitive Git glob syntax: `*` matches within one path component,
+`**` spans directories, and `?` matches one character. There are no default file
+exclusions. A commit is omitted from a package only when all its changes in that
+package match ignored paths; real changes in other packages remain included.

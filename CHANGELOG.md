@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Exclude metadata-only package changes through package-relative `changelogs.ignore-paths` globs.
+
 - Filter generated standalone and package logs using `changelogs.ignore` commit-type
   patterns, including scoped types and `*` wildcards.
 
